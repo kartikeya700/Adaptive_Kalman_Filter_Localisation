@@ -4,7 +4,9 @@ DSP Lab course project, BITS Pilani · Kartikeya Mittal (solo)
 
 **One line:** re-implement the adaptive Extended Kalman Filter from Akhlaghi et al. (2017), first on the paper's own small test case, then apply it to a simulated mobile robot that fuses noisy GPS with wheel odometry.
 
-> **Start here.** This README tells you *what* we're doing and *why*. [`WORKPLAN.md`](WORKPLAN.md) tells you *what to do today*. Those two files are all you need.
+> **Start here.** This README tells you *what* we're doing and *why*. [`WORKPLAN.md`](WORKPLAN.md) tells you *what to do today*, from the first setup to submission. Those two files are all you need.
+
+**Timeline:** Thu 5 Nov → Fri 20 Nov 2026 (deadline assumed ~20 Nov; confirm with the instructor). Details in §8.
 
 ---
 
@@ -151,9 +153,22 @@ No install possible? Use [Google Colab](https://colab.research.google.com/); Num
 
 ```
 README.md          ← this file: what & why
-WORKPLAN.md        ← day-by-day tasks with checkboxes
+WORKPLAN.md        ← day-by-day tasks with checkboxes, start to submission
 requirements.txt
-src/               ← your code (created Day 3 onward)
-results/           ← plots and RMSE tables
-report/            ← final report + demo video link
+src/               ← your code (created Day 1 onward)
+  run_experiments.py ← one command regenerates every result (Day 11)
+results/           ← plots, RMSE tables, notes.md
+report/            ← final report + demo video link (Days 13–14)
 ```
+
+## 8. Timeline
+
+| Phase | Dates | Days | Outcome |
+|---|---|---|---|
+| 1. Recreate the paper (linear case) | Thu 5 → Wed 11 Nov | 1–6 (Diwali, Sun 8 Nov, off) | Plain KF + adaptive KF reproduce the paper's linear results |
+| 2. Apply it to the robot | Thu 12 → Tue 17 Nov | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study |
+| 3. Write up and submit | Wed 18 → Fri 20 Nov | 13–15 | Report, optional demo video, viva prep, submission |
+
+Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). If the deadline turns out earlier, the core path alone fits in ~10 working days (done by ~Sun 15 Nov).
+
+**Status:** not started (update this line as phases finish).
