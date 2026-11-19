@@ -1,0 +1,3 @@
+Reference Paper 
+Section I - The paper is trying to set up the noise covariance matrices Q (process noise) and R (measurement noise) using an estimation approach instead of trial and error. Q is adjusted using an innovation based method and R using a residual based method.
+Section II - It explains the setup of a dynamic state estimation model for a synchronous machine, how we use modified euler method (converting the DSE to a discrete state space model).
