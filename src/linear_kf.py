@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from matplotlib.colors import colorConverter
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -36,7 +35,7 @@ def simulate(steps, q, r, seed):
 
     for k in range(steps):
         # process noise - N(0, Q)
-        w = rng.multivariate_normal(np.zeros(2), Q).reshape(2, 1)
+        w = rng.multivariate_normal(np.zeros(2), Q, method="cholesky").reshape(2, 1)
         # true motion
         x = F @ x + w 
         # measurement noise - N(0, r)
@@ -81,8 +80,8 @@ if __name__ == "__main__" :
     true_pos = true_states[:, 0]
     mse_kf = np.mean((est[:, 0] - true_pos) ** 2)
     mse_meas = np.mean((z - true_pos) ** 2)
-    print(f"Position MSE, raw measurements: {mse_meas:.4f}")
-    print(f"Position MSE, Kalman Filter   : {mse_kf:.4f} (paper reports 0.051)")
+    print(f"Single run (seed 1) position MSE, raw measurements: {mse_meas:.4f}")
+    print(f"Single run (seed 1) position MSE, Kalman Filter   : {mse_kf:.4f}")
 
     k = np.arange(1, STEPS + 1)
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
