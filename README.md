@@ -6,7 +6,7 @@ DSP Lab course project, BITS Pilani · Kartikeya Mittal (solo)
 
 > **Start here.** This README tells you *what* we're doing and *why*. [`WORKPLAN.md`](WORKPLAN.md) tells you *what to do today*, from the first setup to submission. Those two files are all you need.
 
-**Timeline:** Thu 5 Nov → Fri 20 Nov 2026 (deadline assumed ~20 Nov; confirm with the instructor). Details in §8.
+**Status:** Phase 1 in progress. Days 1 and 3 done (plain KF verified against the paper and reproducible), Day 2 reading nearly done. Details in §8.
 
 ---
 
@@ -94,8 +94,10 @@ $$
 Q_k = \alpha Q_{k-1} + (1-\alpha)\left(K_k\, d_k d_k^T K_k^T\right)
 $$
 
-- The paper uses **α = 0.3** throughout. Larger α → smoother but slower to react.
-- ⚠️ **Check this yourself (WORKPLAN Day 5):** the printed paper appears to use $P_k^-$ in the R update and has some index typos (the authors' Eqs. 6b, 7b). The derivation ($E[\varepsilon\varepsilon^T] = R - HP^+H^T$) gives $P_k^+$, as written above. Try both and report which behaves.
+- The paper uses **α = 0.3** throughout.
+- ⚠️ **Check which term α multiplies (WORKPLAN Day 2/5).** The form above puts α on the *old* value (larger α → smoother, slower). A text extraction of the paper's Eqs. 11 and 15 reads the other way round, $R_k = (1-\alpha)R_{k-1} + \alpha(\cdot)$, which with α = 0.3 means a slow, smooth average instead of a fast one. The extraction was partly garbled, so read the PDF yourself, use the paper's form, and rewrite the two equations here to match.
+- ⚠️ **P⁺ vs P⁻ (WORKPLAN Day 5):** the printed paper uses $HP_k^-H^T$ in the R update. The derivation ($E[\varepsilon\varepsilon^T] = R - HP^+H^T$) gives $P_k^+$, as written above. Try both and report which converges to the true R.
+- **Terminology:** innovation $d_k$ uses the prediction $\hat{x}^-$; residual $\varepsilon_k$ uses the updated $\hat{x}^+$. (Labbe's book calls $d_k$ the "residual"; don't mix them up.)
 - ⚠️ **Known limitation:** the paper mostly assumes R is known and adapts Q. Adapting **both** at once can let the filter "trade" one against the other. Watch for this; it's a legitimate finding for the report.
 
 ```mermaid
@@ -114,7 +116,7 @@ flowchart TD
 - **Discrete-time system:** the motion is sampled every $\Delta t$ → a difference equation; the filter runs sample by sample.
 - **Optimal digital filter:** the KF is the minimum-mean-square-error estimator, the recursive, time-varying extension of the Wiener filter. In steady state it reduces to a fixed **IIR filter**.
 - **Innovation statistics:** a correctly tuned filter's innovation $d_k$ is **white noise** (flat autocorrelation). The adaptive method uses this sequence's statistics.
-- **The forgetting factor is a first-order IIR filter:** $R_k = \alpha R_{k-1} + (1-\alpha)x_k$ is an EMA with a single pole at $z = \alpha$.
+- **The forgetting factor is a first-order IIR filter:** $R_k = a R_{k-1} + (1-a)x_k$ is an EMA with a single pole at $z = a$, where $a$ is the weight on the old value ($a = \alpha$ or $1-\alpha$ depending on the paper's convention, see above).
 
 ## 4. Papers
 
@@ -155,20 +157,21 @@ No install possible? Use [Google Colab](https://colab.research.google.com/); Num
 README.md          ← this file: what & why
 WORKPLAN.md        ← day-by-day tasks with checkboxes, start to submission
 requirements.txt
-src/               ← your code (created Day 1 onward)
+src/               ← your code
+  linear_kf.py       ← plain (and later adaptive) KF, paper's linear case (Days 3, 5)
   run_experiments.py ← one command regenerates every result (Day 11)
-results/           ← plots, RMSE tables, notes.md
+results/           ← plots, Tables I/II, RMSE table, notes.md
 report/            ← final report + demo video link (Days 13–14)
 ```
 
-## 8. Timeline
+## 8. Timeline and status
 
-| Phase | Dates | Days | Outcome |
+| Phase | Days | Outcome | Status |
 |---|---|---|---|
-| 1. Recreate the paper (linear case) | Thu 5 → Wed 11 Nov | 1–6 (Diwali, Sun 8 Nov, off) | Plain KF + adaptive KF reproduce the paper's linear results |
-| 2. Apply it to the robot | Thu 12 → Tue 17 Nov | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study |
-| 3. Write up and submit | Wed 18 → Fri 20 Nov | 13–15 | Report, optional demo video, viva prep, submission |
+| 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | 🟡 Days 1, 3 done; Day 2 nearly done |
+| 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | ☐ |
+| 3. Write up and submit | 13–15 | Report, optional demo video, viva prep, submission | ☐ |
 
-Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). If the deadline turns out earlier, the core path alone fits in ~10 working days (done by ~Sun 15 Nov).
+Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 12 task days remain (Days 4–15); the core path alone is 7.
 
-**Status:** not started (update this line as phases finish).
+**Verified so far:** `src/linear_kf.py` matches the paper's Sec. IV setup (constant-velocity model, structured Q, q₀ = 0.01, r₀ = 0.1, 100 steps). Averaged over 200 seeds its position MSE is ≈ 0.053 vs the paper's 0.051. Noise is drawn with `method="cholesky"`, so a given seed gives the same result on any machine (seed 1: MSE 0.054).
