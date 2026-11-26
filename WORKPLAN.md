@@ -18,7 +18,6 @@ Read [`README.md`](README.md) once first; it explains the method and has the equ
 | 1 | Thu 5 Nov | Setup + first read of the paper | 🟢 | ✅ |
 | 2 | Fri 6 Nov | Kalman filter intuition (book + hand calculation) | 🟡 | ✅ |
 | 3 | Sat 7 Nov | Code the paper's linear test case (plain KF) | 🔴 | ✅ |
-| — | Sun 8 Nov | **Diwali: off.** Optional catch-up only | — | |
 | 4 | Mon 9 Nov | Reproduce the paper's Q/R-ratio result | 🟡 | |
 | 5 | Tue 10 Nov | Add the adaptive Q/R update (linear case) | 🔴 | ✅ |
 | 6 | Wed 11 Nov | **Buffer** + read about the EKF + derive the robot Jacobian | 🟢 | |
