@@ -56,8 +56,8 @@ where, $x$, $P$ are the mean value and variance of prior state and $dx$, $Q$ are
 
 $$
 \begin{aligned}
-y &= z - \hat{x} \text{Residual : }\\
-K &= \frac{\hat{P}}{\hat{P} + R} \text{Kalman Gain : }\\
+y &= z - \hat{x} \text{ (Residual)}\\
+K &= \frac{\hat{P}}{\hat{P} + R} \text{ (Kalman Gain)}\\
 x &= \hat{x} + Ky\\
 P &= (1-K)\hat{P}
 \end{aligned}
@@ -65,7 +65,7 @@ $$
 
 where, $z$ is mean of measurement
 
-- Kalman Filter under diff circumstances :
+**- Kalman Filter under diff circumstances :**
 1. **Extreme amount of noise in sensor data** - he filter still works because the process model is good (small, correct $Q$).
 2. **Incorrect Process Variance** - if we give wrong $Q$ to the filter it would assume that its predictions are correct and stop responding to the measurements
 3. **Bad Initial Estimates** - it gets corrected quickly if we are sure about our belief in sensor relatively and choose the filter variances match actual values
@@ -76,15 +76,14 @@ where, $z$ is mean of measurement
 
 $$
 \begin{aligned}
-x \text{: state of the system}\\
-P \text{varaince of the system}\\
-u \text{: movement due to process}\\ 
-Q \text{: noise in the process}\\
-z \text{: measurement}\\
-R \text{: measurement noise}\\
-
-\text {Prior = estimated state before measurement is incorporated}\\
-\text {Posterior = estimated state after measurement is incorporated}\\
+x &\text{: state of the system}\\
+P &\text{: variance of the system}\\
+u &\text{: movement due to process}\\
+Q &\text{: noise in the process}\\
+z &\text{: measurement}\\
+R &\text{: measurement noise}\\
+&\text{Prior = estimated state before measurement is incorporated}\\
+&\text{Posterior = estimated state after measurement is incorporated}
 \end{aligned}
 $$
 
