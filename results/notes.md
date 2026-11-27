@@ -1,22 +1,22 @@
 # Reference Paper 
 
 ## Section I :
-The paper is trying to set up the noise covariance matrices **Q (process noise)** and **R (measurement  noise)** using an estimation approach instead of trial and error. Q is adjusted using an innovation based method and R using a residual based method.
+The paper is trying to set up the noise covariance matrices **Q (process noise)** and **R (measurement  noise)** using an estimation approach instead of trial and error. $Q$ is adjusted using an innovation based method and $R$ using a residual based method.
 
 ## Section II :
 - It explains the setup of a dynamic state estimation model for a synchronous machine, how we use modified euler method (converting the DSE to a discrete state space model). 
-- We use **Φ** as the state transition function which helps compute the prior and we use **H** as the measurement function to conver $e_R$ and $e_I$ back to grid frame i.e. $e_q$ and $e_d$. $w_k$ and $v_k$ are the model error and measurement noise respectively. 
-- $Φ_{k-1}$ is the jacobian matrix of the state transition matrix, it plays the role of the matrix F as given in the ref. book while, $H_k$ is the jacobian matrix of the measurement function, it plays the role of H as in book. We use the jacobian matrix because EKF approximates the non linear function with a straight line around the estimate and then use the normal KF formulas. We can push a single point through the nonlinear function to get the estimate but pushing a spread of values is not possible so we use the jacobian to calculate the variances.
+- We use $\phi$ as the state transition function which helps compute the prior and we use $H$ as the measurement function to conver $e_R$ and $e_I$ back to grid frame i.e. $e_q$ and $e_d$. $w_k$ and $v_k$ are the model error and measurement noise respectively. 
+- $Φ_{k-1}$ is the jacobian matrix of the state transition matrix, it plays the role of the matrix $F$ as given in the ref. book while, $H_k$ is the jacobian matrix of the measurement function, it plays the role of $H$ as in book. We use the jacobian matrix because EKF approximates the non linear function with a straight line around the estimate and then use the normal KF formulas. We can push a single point through the nonlinear function to get the estimate but pushing a spread of values is not possible so we use the jacobian to calculate the variances.
 
 ## Section III :
 **A. Conventional Extended Kalman Filter**
-- *Step - 0 : Initialization* (set up the mean value and covariance matrices of the states at k = 0, the starting estimate is the expected value of the initial state and the starting variance is the expected outer product of initial error), + indicates after update (posteriori)
-- *Step - 1 : Prediction* (the state and its covariance matrices are projected one step forward to obtain the priori estimates at k, state goes through the non linear function **Φ($x_{k-1}^+$, $u_{k-1}$)** and covariance goes through the jacobian)
+- *Step - 0 : Initialization* (set up the mean value and covariance matrices of the states at $k = 0$, the starting estimate is the expected value of the initial state and the starting variance is the expected outer product of initial error), + indicates after update (posteriori)
+- *Step - 1 : Prediction* (the state and its covariance matrices are projected one step forward to obtain the priori estimates at $k$, state goes through the non linear function **Φ($x_{k-1}^+$, $u_{k-1}$)** and covariance goes through the jacobian)
 - *Step - 2 : Correction* (actual measurement is compared with predicted measurement based on a priori estimate and then the difference is used to obtain a posteriori estimate)
 - To run the CEKF user need to provide $Q_{k-1}$ and $R_k$ for Step 1 and 2, the filters performance depends on these two matrices. Conventionally, $R_k$ is a constant matrix based accuracy of measurements while $Q_{k-1}$ is assigned as a constant matrix using a trial and error approach.
 
 **B. Adaptive Extended Kalman Filter**
-We use covariance matching (adaotive estimation technique) to tune the covariance matrix of the innovation and residual based on their theoretical values. **Innovation**, $d_k = z_k - H_kx_{k}^-$, is the diff between actual measurement and its predicted value while, **Residual**, $ε_k = z_k - H_kx_{k}^+$, is the diff between actual measurement and its estimated value using info available at step k.
+We use covariance matching (adaotive estimation technique) to tune the covariance matrix of the innovation and residual based on their theoretical values. **Innovation**, $d_k = z_k - H_kx_{k}^-$, is the diff between actual measurement and its predicted value while, **Residual**, $ε_k = z_k - H_kx_{k}^+$, is the diff between actual measurement and its estimated value using info available at step $k$.
 
 
 ---
@@ -38,31 +38,31 @@ $$
 - Now for Gaussians, when we add two gaussians we get a gaussian with mean as sum of means and variance as sum of variances so, **Prior** is represented by $\sim \mathcal{N}(\mu_1 + \mu_2, \sigma_1^2 + \sigma_2^2)$
 When we multiply two gaussians, we get another gaussian proportional to some gaussian basically, for prior $\times$ likelihood the distribution will be, $\sim \mathcal{N}(\dfrac{\sigma_1^2\mu_2 + \sigma_2^2\mu_1}{\sigma_1^2 + \sigma_2^2},  \dfrac{\sigma_1^2\sigma_2^2}{\sigma_1^2 + \sigma_2^2})$
 - We can think of multiplication like if we have one value vs if we have two values we will be able to predict the result and be more confident about it thus reducing variance (less wide lobe in gaussian)
-- We can write the mean for the product of two gaussians as $\mu = W1\mu_1 + W2\mu_2$ and W2 = 1-W1 so, $\mu = K\mu_1 + (1-K)\mu_2$, K here is called the **Kalman gain** it tells us how much we trust the measurement and how much we distrust the prediction
+- We can write the mean for the product of two gaussians as $\mu = W_1\mu_1 + W_2\mu_2$ and $W_2 = 1 - W_1$ so, $\mu = K\mu_1 + (1-K)\mu_2$, $K$ here is called the **Kalman gain** it tells us how much we trust the measurement and how much we distrust the prediction
 - The **Kalman filter** equations are :
 1. Predict : 
 
 $$
 \begin{aligned}
-x\hat &= x + dx\\ 
-P\hat &= P + Q\\
+\hat{x} &= x + dx \\
+\hat{P} &= P + Q
 \end{aligned}
 $$
 
-where, x, P are the mean value and variance of prior state and dx, Q are the mean and variance of the movement error.
+where, $x$, $P$ are the mean value and variance of prior state and $dx$, $Q$ are the mean and variance of the movement error.
 
 2. Update : 
 
 $$
 \begin{aligned}
-\text{Residual : } y &= z - x\hat\\
-\text{Kalman Gain : } K &= \dfrac{P\hat}{P\hat + R}\\  
-x &= x\hat + Ky\\
-P = (1-K)P\hat\\
+\text{Residual : } y &= z - \hat{x} \\
+\text{Kalman Gain : } K &= \dfrac{\hat{P}}{\hat{P} + R} \\
+x &= \hat{x} + Ky \\
+P &= (1-K)\hat{P}
 \end{aligned}
 $$
 
-where, z is mean of measurement
+where, $z$ is mean of measurement
 
 - Kalman Filter under diff circumstances :
 1. Extreme amount of noise in sensor data - he filter still works because the process
