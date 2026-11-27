@@ -39,9 +39,9 @@ $$
 When we multiply two gaussians, we get another gaussian proportional to some gaussian basically, for prior $\times$ likelihood the distribution will be, $\sim \mathcal{N}(\dfrac{\sigma_1^2\mu_2 + \sigma_2^2\mu_1}{\sigma_1^2 + \sigma_2^2},  \dfrac{\sigma_1^2\sigma_2^2}{\sigma_1^2 + \sigma_2^2})$
 - We can think of multiplication like if we have one value vs if we have two values we will be able to predict the result and be more confident about it thus reducing variance (less wide lobe in gaussian)
 - We can write the mean for the product of two gaussians as $\mu = W_1\mu_1 + W_2\mu_2$ and $W_2 = 1 - W_1$ so, $\mu = K\mu_1 + (1-K)\mu_2$, $K$ here is called the **Kalman gain** it tells us how much we trust the measurement and how much we distrust the prediction
+
 - The **Kalman filter** equations are :
 1. Predict : 
-
 $$
 \begin{aligned}
 \hat{x} &= x + dx \\
@@ -52,11 +52,10 @@ $$
 where, $x$, $P$ are the mean value and variance of prior state and $dx$, $Q$ are the mean and variance of the movement error.
 
 2. Update : 
-
 $$
 \begin{aligned}
-\text{Residual : } y &= z - \hat{x} \\
-\text{Kalman Gain : } K &= \dfrac{\hat{P}}{\hat{P} + R} \\
+y &= z - \hat{x} \text{Residual}\\
+K &= \dfrac{\hat{P}}{\hat{P} + R} \text{Kalman Gain}\\
 x &= \hat{x} + Ky \\
 P &= (1-K)\hat{P}
 \end{aligned}
@@ -65,17 +64,27 @@ $$
 where, $z$ is mean of measurement
 
 - Kalman Filter under diff circumstances :
-1. Extreme amount of noise in sensor data - he filter still works because the process
-model is good (small, correct Q).
-2. Incorrect Process Variance - if we give wrong Q to the filter it would assume that its predictions are correct and stop responding to the measurements
-3. Bad Initial Estimates - it gets corrected quickly if we are sure about our belief in sensor relatively and choose the filter variances match actual values
-4. Large Noise and Bad Initial Estimate - The filter struggles but still corrects it though it takes a long time to do that. But if we ues our initial measurement as the initial position the filter corrects it faster depending on the amount of noise.
+1. **Extreme amount of noise in sensor data** - he filter still works because the process model is good (small, correct $Q$).
+2. **Incorrect Process Variance** - if we give wrong $Q$ to the filter it would assume that its predictions are correct and stop responding to the measurements
+3. **Bad Initial Estimates** - it gets corrected quickly if we are sure about our belief in sensor relatively and choose the filter variances match actual values
+4. **Large Noise and Bad Initial Estimate** - The filter struggles but still corrects it though it takes a long time to do that. But if we ues our initial measurement as the initial position the filter corrects it faster depending on the amount of noise.
+
 - The Kalman Filter breaks for non-linear systems even without noise or a bad initial guess. This is because the filter assumes that signal has constant value/velocity but for non-linear systems that is not true, they are accelerating, so when we choose a value between prediction and measurement it is always guaranteed to lag the input.
-- Fixed Gain Filter : as varaince converges to a constant value so does Kalman Gain (K) thus, we can just hard code it
-- x : state of the system; P : varaince of the system; u : movement due to process; Q : noise in the process;
-z : measurement; R : measurement noise
-- Prior = estimated state before measurement is incorporated
-Posterior = estimated state after measurement is incorporated
+- **Fixed Gain Filter** : as varaince converges to a constant value so does Kalman Gain ($K$) thus, we can just hard code it
+
+$$
+\begin{aligned}
+x \text{: state of the system}\\
+P \text{varaince of the system}\\
+u \text{: movement due to process}\\ 
+Q \text{: noise in the process}\\
+z \text{: measurement}\\
+R \text{: measurement noise}\\
+
+\text {Prior = estimated state before measurement is incorporated}\\
+\text {Posterior = estimated state after measurement is incorporated}\\
+\end{aligned}
+$$
 
 ## Ch - 6:
 - We will now use this filter on a multivariate system that is, state is represented by multiple variables. So this filter will use a multivariate Gaussian which, uses a vector for its mean and a matrix for its covariance.
