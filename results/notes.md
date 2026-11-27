@@ -115,20 +115,31 @@ $$
 $$
 
 where, H is the measurement function, z, R are the measurement mean and covariance, y is the residual and K is the Kalman gain
-- We will have to design the state (x, P), the process (F, Q), and the measurement function and if needed the control inputs (B, u)
+
+- We will have to design the state $(x, P)$, the process $(F, Q)$, and the measurement function and if needed the control inputs $(B, u)$
 - State vectors can either be observed (directly measured by a sensor) or hidden (inferred from the observed)
-- DESIGN STEPS :
-1. State Variable - We will represent the state vector using x which is a column vector or can be represented as transpose of a row vector. 
-2. State Covariance - The matrix P is the covariance matrix for the state, the diagonal elements are the variances while the non diagonal elements are the covariances (how much two elements are linked).
-3. Process Model - It is the mathematical model which describes the behaviour of the system and helps predict the next state. This is done by the state transition function/matrix F.
-4. Process Noise - We account for the noise in the system by adding a process noise covariance matrix Q to P. Nothing is added to x cause the noise is white (mean is zero)
-5. Control Function - To incorporate the control signals sent by us into the prediction model
-- UPDATE STEPS :
-1. Measurement Function - We require this because sometimes what we measure is not what we track so computing the residual becomes difficult. This function converts the state into a measurement. We dont convert the measurement into state because all measurements are not invertible for ex, position can not been converted to velocity.
-2. Measurement - modelled by the measurement mean z and measurement covariance matrix R
-- Kalman Filter Equations : 
-Prediction Equations : Mean - x̄ = Fx + Bu (Run the physics to predict the new state)
-                       Covariance - P̄ = FPF' + Q (We can't directly add the variances as the state variables are correlated so, we push the uncertainity through the physics and then add the model's error)
+
+**- DESIGN STEPS :**
+1. **State Variable** - We will represent the state vector using $x$ which is a column vector or can be represented as transpose of a row vector. 
+2. **State Covariance** - The matrix $P$ is the covariance matrix for the state, the diagonal elements are the variances while the non diagonal elements are the covariances (how much two elements are linked).
+3. **Process Model** - It is the mathematical model which describes the behaviour of the system and helps predict the next state. This is done by the state transition function/matrix $F$.
+4. **Process Noise** - We account for the noise in the system by adding a process noise covariance matrix $Q$ to $P$. Nothing is added to $x$ cause the noise is white (mean is zero)
+5. **Control Function** - To incorporate the control signals sent by us into the prediction model
+
+**- UPDATE STEPS :**
+1. **Measurement Function** - We require this because sometimes what we measure is not what we track so computing the residual becomes difficult. This function converts the state into a measurement. We dont convert the measurement into state because all measurements are not invertible for ex, position can not been converted to velocity.
+2. **Measurement** - modelled by the measurement mean $z$ and measurement covariance matrix $R$
+
+**- Kalman Filter Equations :**
+- Prediction Equations : 
+
+$$
+\begin{aligned}
+\text{Mean - } x\bar &= Fx + Bu \text{(Run the physics to predict the new state)}\\
+\text{Covariance - } P\bar &= FPF^T + Q \text{(We can't directly add the variances as the state variables are correlated so, we push the uncertainity through the physics and then add the model's error)}\\
+\end{aligned}
+$$
+
 Update Equations : System Uncertainity - S = HP̄H' + R (Total Uncertainity in measurement space) 
                    Kalman Gain - K = P̄H'/S (To select a value between the measurement and prediction based upon our belief in the measurement and prediction)
                    Residual - y = z - Hx̄ (Difference betweent he measurement and the prediction in the measurement units)
