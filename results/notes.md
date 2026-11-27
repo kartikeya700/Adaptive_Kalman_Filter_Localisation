@@ -44,7 +44,7 @@ When we multiply two gaussians, we get another gaussian proportional to some gau
 1. Predict : 
 $$
 \begin{aligned}
-\hat{x} &= x + dx \\
+\hat{x} &= x + dx \cr
 \hat{P} &= P + Q
 \end{aligned}
 $$
@@ -54,9 +54,9 @@ where, $x$, $P$ are the mean value and variance of prior state and $dx$, $Q$ are
 2. Update : 
 $$
 \begin{aligned}
-y &= z - \hat{x} \text{Residual}\\
-K &= \dfrac{\hat{P}}{\hat{P} + R} \text{Kalman Gain}\\
-x &= \hat{x} + Ky \\
+\text{Residual : } y &= z - \hat{x} \cr
+\text{Kalman Gain : } K &= \frac{\hat{P}}{\hat{P} + R} \cr
+x &= \hat{x} + Ky \cr
 P &= (1-K)\hat{P}
 \end{aligned}
 $$
