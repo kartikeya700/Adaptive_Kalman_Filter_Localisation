@@ -95,7 +95,6 @@ Q_k = \alpha Q_{k-1} + (1-\alpha)\left(K_k\, d_k d_k^T K_k^T\right)
 $$
 
 - The paper uses **α = 0.3** throughout.
-- ⚠️ **Check which term α multiplies (WORKPLAN Day 2/5).** The form above puts α on the *old* value (larger α → smoother, slower). A text extraction of the paper's Eqs. 11 and 15 reads the other way round, $R_k = (1-\alpha)R_{k-1} + \alpha(\cdot)$, which with α = 0.3 means a slow, smooth average instead of a fast one. The extraction was partly garbled, so read the PDF yourself, use the paper's form, and rewrite the two equations here to match.
 - ⚠️ **P⁺ vs P⁻ (WORKPLAN Day 5):** the printed paper uses $HP_k^-H^T$ in the R update. The derivation ($E[\varepsilon\varepsilon^T] = R - HP^+H^T$) gives $P_k^+$, as written above. Try both and report which converges to the true R.
 - **Terminology:** innovation $d_k$ uses the prediction $\hat{x}^-$; residual $\varepsilon_k$ uses the updated $\hat{x}^+$. (Labbe's book calls $d_k$ the "residual"; don't mix them up.)
 - ⚠️ **Known limitation:** the paper mostly assumes R is known and adapts Q. Adapting **both** at once can let the filter "trade" one against the other. Watch for this; it's a legitimate finding for the report.
