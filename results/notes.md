@@ -56,8 +56,8 @@ where, $x$, $P$ are the mean value and variance of prior state and $dx$, $Q$ are
 
 $$
 \begin{aligned}
-\text{Residual : } y &= z - \hat{x}\\
-\text{Kalman Gain : } K &= \frac{\hat{P}}{\hat{P} + R}\\
+y &= z - \hat{x} \text{Residual : }\\
+K &= \frac{\hat{P}}{\hat{P} + R} \text{Kalman Gain : }\\
 x &= \hat{x} + Ky\\
 P &= (1-K)\hat{P}
 \end{aligned}
