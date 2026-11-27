@@ -26,11 +26,13 @@ We use covariance matching (adaotive estimation technique) to tune the covarianc
 ## Ch - 4: 
 - We use Gaussians to model sensor outputs as sensors have noise, this noise is represented by variance in Gaussian which basically tells how much belief/confidence we have in that value. 
 - Gaussian probabilities are used for tracking, we use two equations named as predict and update for calculating the new probability distributions of the output/states of the system.
+
 $$
-\begin{aligned}
-\text{Predict} &= \text{Initial} + \text{Function (used to predict the next state)} \\
-\text{Update} &= \text{Likelihood of measurement} \times \text{Predict}
-\end{aligned}
+\text{Predict} = \text{Initial} + \text{Function (used to predict the next state)}
+$$
+
+$$
+\text{Update} = \text{Likelihood of measurement} \times \text{Predict}
 $$
 
 - Now for Gaussians, when we add two gaussians we get a gaussian with mean as sum of means and variance as sum of variances so, Prior is represented by **$\sim \mathcal{N}(\mu_1 + \mu_2, \sigma_1^2 + \sigma_2^2)$**
