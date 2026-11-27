@@ -65,7 +65,7 @@ $$
 
 where, $z$ is mean of measurement
 
-**- Kalman Filter under diff circumstances :**
+### - Kalman Filter under diff circumstances :
 1. **Extreme amount of noise in sensor data** - he filter still works because the process model is good (small, correct $Q$).
 2. **Incorrect Process Variance** - if we give wrong $Q$ to the filter it would assume that its predictions are correct and stop responding to the measurements
 3. **Bad Initial Estimates** - it gets corrected quickly if we are sure about our belief in sensor relatively and choose the filter variances match actual values
@@ -119,32 +119,35 @@ where, H is the measurement function, z, R are the measurement mean and covarian
 - We will have to design the state $(x, P)$, the process $(F, Q)$, and the measurement function and if needed the control inputs $(B, u)$
 - State vectors can either be observed (directly measured by a sensor) or hidden (inferred from the observed)
 
-**- DESIGN STEPS :**
+### - DESIGN STEPS :
 1. **State Variable** - We will represent the state vector using $x$ which is a column vector or can be represented as transpose of a row vector. 
 2. **State Covariance** - The matrix $P$ is the covariance matrix for the state, the diagonal elements are the variances while the non diagonal elements are the covariances (how much two elements are linked).
 3. **Process Model** - It is the mathematical model which describes the behaviour of the system and helps predict the next state. This is done by the state transition function/matrix $F$.
 4. **Process Noise** - We account for the noise in the system by adding a process noise covariance matrix $Q$ to $P$. Nothing is added to $x$ cause the noise is white (mean is zero)
 5. **Control Function** - To incorporate the control signals sent by us into the prediction model
 
-**- UPDATE STEPS :**
+### - UPDATE STEPS :
 1. **Measurement Function** - We require this because sometimes what we measure is not what we track so computing the residual becomes difficult. This function converts the state into a measurement. We dont convert the measurement into state because all measurements are not invertible for ex, position can not been converted to velocity.
 2. **Measurement** - modelled by the measurement mean $z$ and measurement covariance matrix $R$
 
 **- Kalman Filter Equations :**
-- Prediction Equations : 
+### Predict Equations
 
-$$
-\begin{aligned}
-\text{Mean - } x\bar &= Fx + Bu \text{(Run the physics to predict the new state)}\\
-\text{Covariance - } P\bar &= FPF^T + Q \text{(We can't directly add the variances as the state variables are correlated so, we push the uncertainity through the physics and then add the model's error)}\\
-\end{aligned}
-$$
+| Step | Equation | Intuition / Explanation |
+| :--- | :--- | :--- |
+| **Mean** | $\bar{x} = Fx + Bu$ | Run the physics to predict the new state. |
+| **Covariance** | $\bar{P} = FPF^T + Q$ | We can't directly add the variances as the state variables are correlated, so we push the uncertainty through the physics and then add the model's error. |
 
-Update Equations : System Uncertainity - S = HP̄H' + R (Total Uncertainity in measurement space) 
-                   Kalman Gain - K = P̄H'/S (To select a value between the measurement and prediction based upon our belief in the measurement and prediction)
-                   Residual - y = z - Hx̄ (Difference betweent he measurement and the prediction in the measurement units)
-                   State Update - x = x̄ + Ky (It scales the residual and converts it back to the state space to give us the new state)
-                   Covariance Update - P = (I-KH)P̄ (Updates covariance according to K i.e. if K is large meaning that we trust our measurement more then P is made smaller)
+### Update Equations
+
+| Step | Equation | Intuition / Explanation |
+| :--- | :--- | :--- |
+| **System Uncertainty** | $S = H\bar{P}H^T + R$ | Total uncertainty in measurement space. |
+| **Kalman Gain** | $K = \bar{P}H^T S^{-1}$ | Selects a value between the measurement and prediction based upon our belief in the measurement and prediction. |
+| **Residual** | $y = z - H\bar{x}$ | Difference between the measurement and the prediction in the measurement units. |
+| **State Update** | $x = \bar{x} + Ky$ | Scales the residual and converts it back to the state space to give us the new state. |
+| **Covariance Update** | $P = (I - KH)\bar{P}$ | Updates covariance according to $K$ (i.e., if $K$ is large, meaning we trust our measurement more, then $P$ is made smaller). |
+
 - The notation a|b implies a given evidence of b so, k|k-1 means at step k given the estimate from step k-1 so, it is the prior.
 - Velocity Calculation : We use the residual to see how far how our guess was from the actual value, in the dog case this is most likely due to wring velocity guess. So, for this we use Kalman Gain of velocity which is calculated by using correlation between velocity and position. Basically it tells us for every 1m my position guess is off, then how much is my velocity guess off by. This covariance is calculated during the predict step.
 - Adjusting the Filter : If we dont know the starting state approximately we should set Q between 1/2(delta a) and delta a, where delta a denotes the max amount that the acceleration will change between sampel peridos, if R is optimal then, the filter struggles initially but then it accurately starts tracking. (only if acceleration is constant and uncorrelated between time periods)
