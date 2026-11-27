@@ -1,38 +1,59 @@
-Reference Paper 
-Section I - The paper is trying to set up the noise covariance matrices Q (process noise) and R (measurement noise) using an estimation approach instead of trial and error. Q is adjusted using an innovation based method and R using a residual based method.
-Section II - It explains the setup of a dynamic state estimation model for a synchronous machine, how we use modified euler method (converting the DSE to a discrete state space model).
+# Reference Paper 
 
-Reference Book
-Ch - 4: 
+## Section I :
+The paper is trying to set up the noise covariance matrices **Q (process noise)** and **R (measurement  noise)** using an estimation approach instead of trial and error. Q is adjusted using an innovation based method and R using a residual based method.
+
+## Section II :
+- It explains the setup of a dynamic state estimation model for a synchronous machine, how we use modified euler method (converting the DSE to a discrete state space model). 
+- We use **Φ** as the state transition function which helps compute the prior and we use **H** as the measurement function to conver $e_R$ and $e_I$ back to grid frame i.e. $e_q$ and $e_d$. $w_k$ and $v_k$ are the model error and measurement noise respectively. 
+- **$Φ_k-1$** is the jacobian matrix of the state transition matrix, it plays the role of the matrix F as given in the ref. book while, **$H_k$** is the jacobian matrix of the measurement function, it plays the role of H as in book. We use the jacobian matrix because EKF approximates the non linear function with a straight line around the estimate and then use the normal KF formulas. We can push a single point through the nonlinear function to get the estimate but pushing a spread of values is not possible so we use the jacobian to calculate the variances.
+
+## Section III :
+**A. Conventional Extended Kalman Filter**
+*Step - 0 : Initialization* (set up the mean value and covariance matrices of the states at k = 0, the starting estimate is the expected value of the initial state and the starting variance is the expected outer product of initial error), + indicates after update (posteriori)
+*Step - 1 : Prediction* (the state and its covariance matrices are projected one step forward to obtain the priori estimates at k, state goes through the non linear function Φ($x_{k-1}^+$, $u_k-1$) and covariance goes through the jacobian)
+*Step - 2 : Correction* (actual measurement is compared with predicted measurement based on a priori estimate and then the difference is used to obtain a posteriori estimate)
+- To run the CEKF user need to provide **$Q_k-1$ and $R_k$** for Step 1 and 2, the filters performance depends on these two matrices. Conventionally, $R_k$ is a constant matrix based accuracy of measurements while $Q_k-1$ is assigned as a constant matrix using a trial and error approach.
+
+**B. Adaptive Extended Kalman Filter**
+We use covariance matching (adaotive estimation technique) to tune the covariance matrix of the innovation and residual based on their theoretical values. Innovation, $d_k = z_k - H_kx_{k}^-$, is the diff between actual measurement and its predicted value while, Residual, $ε_k = z_k - H_kx_{k}^+$, is the diff between actual measurement and its estimated value using info available at step k.
+
+
+---
+
+# Reference Book
+
+## Ch - 4: 
 - We use Gaussians to model sensor outputs as sensors have noise, this noise is represented by variance in Gaussian which basically tells how much belief/confidence we have in that value. 
 - Gaussian probabilities are used for tracking, we use two equations named as predict and update for calculating the new probability distributions of the output/states of the system.
 Predict = Initial + Function used to predict the next state
 Update = Likelihood of measurement * Predict
 - Now for Gaussians, when we add two gaussians we get a gaussian with mean as sum of means and variance as sum of variances so, Prior is represented by N(u1+u2, v1^2+v2^2)
-When we multiply two gaussians, we get another gaussian proportional to some gaussian basically, for prior*likelihood the distribution will be, N(v1^2u2+v2^2u1/v1^2+v2^2, v1^2v2^2/v1^2+v2^2)
+When we multiply two gaussians, we get another gaussian proportional to some gaussian basically, for prior*likelihood the distribution will be, N(s1^2mu2 + s2^2mu1 / s1^2 + s2^2, s1^2s2^2 / s1^2+s2^2)
 - We can think of multiplication like if we have one value vs if we have two values we will be able to predict the result and be more confident about it thus reducing variance (less wide lobe in gaussian)
 - We can write the mean for the product of two gaussians as u = W1u1 + W2u2 and W2 = 1-W1 so, u = Ku1 + (1-K)u2, K here is called the Kalman gain it tells us how much we trust the measurement and how much we distrust the prediction
 - The Kalman filter equations are :
 1. Predict : x̄ = x + dx; P̄ = P + Q where, x, P ares the mean value and variance of prior state and dx, Q are the mean and variance of the movement or 
 2. Update : y (residual) = z - x̄ (z is mean of measurement), K = P̄/P̄+R (Kalman Gain), x = x̄ + Ky, P = (1-K)P̄
 - Kalman Filter under diff circumstances :
-1. Extreme amount of noise in sensor data - filter works if the process error is very small that is if R >> P
+1. Extreme amount of noise in sensor data - he filter still works because the process
+model is good (small, correct Q).
 2. Incorrect Process Variance - if we give wrong Q to the filter it would assume that its predictions are correct and stop responding to the measurements
 3. Bad Initial Estimates - it gets corrected quickly if we are sure about our belief in sensor relatively and choose the filter variances match actual values
 4. Large Noise and Bad Initial Estimate - The filter struggles but still corrects it though it takes a long time to do that. But if we ues our initial measurement as the initial position the filter corrects it faster depending on the amount of noise.
-- The Kalman Filter breaks for non-linear systems even without noise or a bad initial guess. This is because we assume constant variance that is the signal changes at a constant speed but for non-linear systems that is not true so when we choose a value between prediction and measurement it is always guaranteed to lag the input as we assumed constant variance when calculating that.
+- The Kalman Filter breaks for non-linear systems even without noise or a bad initial guess. This is because the filter assumes that signal has constant value/velocity but for non-linear systems that is not true, they are accelerating, so when we choose a value between prediction and measurement it is always guaranteed to lag the input.
 - Fixed Gain Filter : as varaince converges to a constant value so does Kalman Gain (K) thus, we can just hard code it
 - x : state of the system; P : varaince of the system; u : movement due to process; Q : noise in the process;
 z : measurement; R : measurement noise
 - Prior = estimated state before measurement is incorporated
 Posterior = estimated state after measurement is incorporated
 
-Ch - 6:
+## Ch - 6:
 - We will now use this filter on a multivariate system that is, state is represented by multiple variables. So this filter will use a multivariate Gaussian which, uses a vector for its mean and a matrix for its covariance.
 - The new equations are:
 Predict : x̄ = Fx + Bu ; P̄ = FPF' + Q
 where, x, P are the mean and covariance of the system, Q is the process covariance, F is the state transition function on multiplying with x it computes the prior and B & u let us model the control inputs to the system
-Update: y = z - Hx̄; K = P̄H'/(HP̄H' + R); x = x̄ + Ky; P = (1 - KH)P̄
+Update: y = z - Hx̄; K = P̄H'/(HP̄H' + R); x = x̄ + Ky; P = (I - KH)P̄
 where, H is the measurement function, z, R are the measurement mean and covariance, y is the residual and K is the Kalman gain
 - We will have to design the state (x, P), the process (F, Q), and the measurement function and if needed the control inputs (B, u)
 - State vectors can either be observed (directly measured by a sensor) or hidden (inferred from the observed)
@@ -54,3 +75,10 @@ Update Equations : System Uncertainity - S = HP̄H' + R (Total Uncertainity in m
                    State Update - x = x̄ + Ky (It scales the residual and converts it back to the state space to give us the new state)
                    Covariance Update - P = (I-KH)P̄ (Updates covariance according to K i.e. if K is large meaning that we trust our measurement more then P is made smaller)
 - The notation a|b implies a given evidence of b so, k|k-1 means at step k given the estimate from step k-1 so, it is the prior.
+- Velocity Calculation : We use the residual to see how far how our guess was from the actual value, in the dog case this is most likely due to wring velocity guess. So, for this we use Kalman Gain of velocity which is calculated by using correlation between velocity and position. Basically it tells us for every 1m my position guess is off, then how much is my velocity guess off by. This covariance is calculated during the predict step.
+- Adjusting the Filter : If we dont know the starting state approximately we should set Q between 1/2(delta a) and delta a, where delta a denotes the max amount that the acceleration will change between sampel peridos, if R is optimal then, the filter struggles initially but then it accurately starts tracking. (only if acceleration is constant and uncorrelated between time periods)
+- The Covariance Matrix : If we use a small value of P with a bad initial estimate, the filter struggles to track the signal compared to setting a reasonable P. So, setting a low P is not a cheat code always.
+- If we have large R we imply that there is a lot of noise in the measurements so, the filter relies more on the prediction and so the covariance is large. But, if R is small it means that measurements are accurate enough and we need not rely on the prediction much so covariances are smaller. Basically, less covaraince doesnt mean that velocity and position are not related in the physical system it is just that there was no linear correlation in the mathematical model.
+- Filter Initialization : we get the first measurement z0 and then compute x from z using, x0 = H^(-1)z0. Now for initializing P, we use measurement error R0 for the terms being measured and the square of the maximum value for the rest of the terms (in our example for variance of position we use R0 and for velocity we use square of vmax).
+- Batch Processing : running the filter through a set of already collected data all at once instead of one by one tand saving all the outputs and attributes of the filter.
+- Smoothing the results (RTS) : instead of making an estimate part way between measurement and prediction, teh estimate will either fully incorporate the measurement or ignore it depending on what future measurements tell about the object. This is called as RTS smoother, it is only possible if we already have the complete dataset from batch processing.
