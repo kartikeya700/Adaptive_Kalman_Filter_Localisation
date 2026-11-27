@@ -45,8 +45,8 @@ When we multiply two gaussians, we get another gaussian proportional to some gau
 
 $$
 \begin{aligned}
-\hat{x} &= x + dx\\
-\hat{P} &= P + Q
+\bar{x} &= x + dx\\
+\bar{P} &= P + Q
 \end{aligned}
 $$
 
@@ -56,10 +56,10 @@ where, $x$, $P$ are the mean value and variance of prior state and $dx$, $Q$ are
 
 $$
 \begin{aligned}
-y &= z - \hat{x} \text{ (Residual)}\\
-K &= \frac{\hat{P}}{\hat{P} + R} \text{ (Kalman Gain)}\\
-x &= \hat{x} + Ky\\
-P &= (1-K)\hat{P}
+y &= z - \bar{x} \text{ (Residual)}\\
+K &= \frac{\bar{P}}{\bar{P} + R} \text{ (Kalman Gain)}\\
+x &= \bar{x} + Ky\\
+P &= (1-K)\bar{P}
 \end{aligned}
 $$
 
@@ -95,9 +95,25 @@ $$
 ## Ch - 6:
 - We will now use this filter on a multivariate system that is, state is represented by multiple variables. So this filter will use a multivariate Gaussian which, uses a vector for its mean and a matrix for its covariance.
 - The new equations are:
-Predict : x̄ = Fx + Bu ; P̄ = FPF' + Q
-where, x, P are the mean and covariance of the system, Q is the process covariance, F is the state transition function on multiplying with x it computes the prior and B & u let us model the control inputs to the system
-Update: y = z - Hx̄; K = P̄H'/(HP̄H' + R); x = x̄ + Ky; P = (I - KH)P̄
+
+$$
+\begin{aligned}
+&\text{Predict :} &x\bar &= Fx + Bu\\
+&P\bar &= FPF^T + Q\\
+\end{aligned}
+$$
+
+where, $x$, $P$ are the mean and covariance of the system, $Q$ is the process covariance, $F$ is the state transition function on multiplying with $x$ it computes the prior and $B$ & $u$ let us model the control inputs to the system
+
+$$
+\begin{aligned}
+&\text{Update : } &y &= z - Hx\bar\\
+&K &= \dfrac{P\barH^T}{HP\barH^T + R}\\
+&x &= x\bar + Ky\\
+&P &= (I - KH)P\bar\\
+\end{aligned}
+$$
+
 where, H is the measurement function, z, R are the measurement mean and covariance, y is the residual and K is the Kalman gain
 - We will have to design the state (x, P), the process (F, Q), and the measurement function and if needed the control inputs (B, u)
 - State vectors can either be observed (directly measured by a sensor) or hidden (inferred from the observed)
