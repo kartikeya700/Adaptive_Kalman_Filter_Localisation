@@ -97,21 +97,21 @@ $$
 - The new equations are:
 
 $$
-\begin{aligned}
-\text{Predict :} \quad \bar{x} &= Fx + Bu\\
-\bar{P} &= FPF^T + Q
-\end{aligned}
+\begin{array}{l r l}
+\text{Predict :} \quad & \bar{x} &= Fx + Bu \\[6pt]
+                       & \bar{P} &= FPF^T + Q
+\end{array}
 $$
 
 where, $x$, $P$ are the mean and covariance of the system, $Q$ is the process covariance, $F$ is the state transition function on multiplying with $x$ it computes the prior and $B$ & $u$ let us model the control inputs to the system
 
 $$
-\begin{aligned}
-\text{Update :} \quad y &= z - H\bar{x}\\
-K &= \frac{\bar{P}H^T}{H\bar{P}H^T + R}\\
-x &= \bar{x} + Ky\\
-P &= (I - KH)\bar{P}
-\end{aligned}
+\begin{array}{l r l}
+\text{Update :} \quad & y &= z - H\bar{x} \\[6pt]
+                      & K &= \dfrac{\bar{P}H^T}{H\bar{P}H^T + R} \\[10pt]
+                      & x &= \bar{x} + Ky \\[6pt]
+                      & P &= (I - KH)\bar{P}
+\end{array}
 $$
 
 where, H is the measurement function, z, R are the measurement mean and covariance, y is the residual and K is the Kalman gain
