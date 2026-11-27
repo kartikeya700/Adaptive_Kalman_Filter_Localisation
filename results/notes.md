@@ -98,8 +98,8 @@ $$
 
 $$
 \begin{aligned}
-&\text{Predict :} &x\bar &= Fx + Bu\\
-&P\bar &= FPF^T + Q\\
+\text{Predict :} \quad \bar{x} &= Fx + Bu\\
+\bar{P} &= FPF^T + Q
 \end{aligned}
 $$
 
@@ -107,10 +107,10 @@ where, $x$, $P$ are the mean and covariance of the system, $Q$ is the process co
 
 $$
 \begin{aligned}
-&\text{Update : } &y &= z - Hx\bar\\
-&K &= \dfrac{P\barH^T}{HP\barH^T + R}\\
-&x &= x\bar + Ky\\
-&P &= (I - KH)P\bar\\
+\text{Update :} \quad y &= z - H\bar{x}\\
+K &= \frac{\bar{P}H^T}{H\bar{P}H^T + R}\\
+x &= \bar{x} + Ky\\
+P &= (I - KH)\bar{P}
 \end{aligned}
 $$
 
