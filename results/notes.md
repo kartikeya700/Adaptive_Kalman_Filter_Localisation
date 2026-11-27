@@ -33,7 +33,7 @@ Update = Likelihood of measurement * Predict
 \end{aligned}
 $$
 
-- Now for Gaussians, when we add two gaussians we get a gaussian with mean as sum of means and variance as sum of variances so, Prior is represented by $ \sim N(u_1 + u_2, v_1^2 + v_2^2)$
+- Now for Gaussians, when we add two gaussians we get a gaussian with mean as sum of means and variance as sum of variances so, Prior is represented by $ \sim \mathcal{N}(\mu_1 + \mu_2, \sigma_1^2 + \sigma_2^2)$
 When we multiply two gaussians, we get another gaussian proportional to some gaussian basically, for prior*likelihood the distribution will be, N(s1^2mu2 + s2^2mu1 / s1^2 + s2^2, s1^2s2^2 / s1^2+s2^2)
 - We can think of multiplication like if we have one value vs if we have two values we will be able to predict the result and be more confident about it thus reducing variance (less wide lobe in gaussian)
 - We can write the mean for the product of two gaussians as u = W1u1 + W2u2 and W2 = 1-W1 so, u = Ku1 + (1-K)u2, K here is called the Kalman gain it tells us how much we trust the measurement and how much we distrust the prediction
