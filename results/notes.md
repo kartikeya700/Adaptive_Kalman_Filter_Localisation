@@ -82,8 +82,8 @@ u &\text{: movement due to process}\\
 Q &\text{: noise in the process}\\
 z &\text{: measurement}\\
 R &\text{: measurement noise}\\
-&\text{Prior = estimated state before measurement is incorporated}\\
-&\text{Posterior = estimated state after measurement is incorporated}
+\text{Prior = estimated state before measurement is incorporated}\\
+\text{Posterior = estimated state after measurement is incorporated}
 \end{aligned}
 $$
 
