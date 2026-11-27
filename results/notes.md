@@ -42,9 +42,10 @@ When we multiply two gaussians, we get another gaussian proportional to some gau
 
 - The **Kalman filter** equations are :
 1. Predict : 
+
 $$
 \begin{aligned}
-\hat{x} &= x + dx \cr
+\hat{x} &= x + dx\\
 \hat{P} &= P + Q
 \end{aligned}
 $$
@@ -52,11 +53,12 @@ $$
 where, $x$, $P$ are the mean value and variance of prior state and $dx$, $Q$ are the mean and variance of the movement error.
 
 2. Update : 
+
 $$
 \begin{aligned}
-\text{Residual : } y &= z - \hat{x} \cr
-\text{Kalman Gain : } K &= \frac{\hat{P}}{\hat{P} + R} \cr
-x &= \hat{x} + Ky \cr
+\text{Residual : } y &= z - \hat{x}\\
+\text{Kalman Gain : } K &= \frac{\hat{P}}{\hat{P} + R}\\
+x &= \hat{x} + Ky\\
 P &= (1-K)\hat{P}
 \end{aligned}
 $$
