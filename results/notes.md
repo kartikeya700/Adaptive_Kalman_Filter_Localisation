@@ -98,7 +98,7 @@ $$
 
 $$
 \begin{array}{l r l}
-\text{Predict :} \quad & \bar{x} &= Fx + Bu \\[6pt]
+\text{Predict :} \quad & \bar{x} &= Fx + Bu \\
                        & \bar{P} &= FPF^T + Q
 \end{array}
 $$
@@ -107,9 +107,9 @@ where, $x$, $P$ are the mean and covariance of the system, $Q$ is the process co
 
 $$
 \begin{array}{l r l}
-\text{Update :} \quad & y &= z - H\bar{x} \\[6pt]
-                      & K &= \dfrac{\bar{P}H^T}{H\bar{P}H^T + R} \\[10pt]
-                      & x &= \bar{x} + Ky \\[6pt]
+\text{Update :} \quad & y &= z - H\bar{x} \\
+                      & K &= \dfrac{\bar{P}H^T}{H\bar{P}H^T + R} \\
+                      & x &= \bar{x} + Ky \\
                       & P &= (I - KH)\bar{P}
 \end{array}
 $$
