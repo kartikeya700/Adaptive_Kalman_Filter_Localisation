@@ -6,7 +6,7 @@ DSP Lab course project, BITS Pilani · Kartikeya Mittal (solo)
 
 > **Start here.** This README tells you *what* we're doing and *why*. [`WORKPLAN.md`](WORKPLAN.md) tells you *what to do today*, from the first setup to submission. Those two files are all you need.
 
-**Status:** Phase 1 in progress. Days 1 and 3 done (plain KF verified against the paper and reproducible), Day 2 reading nearly done. Details in §8.
+**Status:** Phase 1 in progress. Days 1–4 done (plain KF verified against the paper; Table I reproduced). Next: Day 5, the adaptive filter. Details in §8.
 
 ---
 
@@ -94,7 +94,7 @@ $$
 Q_k = \alpha Q_{k-1} + (1-\alpha)\left(K_k\, d_k d_k^T K_k^T\right)
 $$
 
-- The paper uses **α = 0.3** throughout.
+- The paper uses **α = 0.3** throughout. α multiplies the *old* value (confirmed from the paper's Sec. III): larger α → smoother but slower to react.
 - ⚠️ **P⁺ vs P⁻ (WORKPLAN Day 5):** the printed paper uses $HP_k^-H^T$ in the R update. The derivation ($E[\varepsilon\varepsilon^T] = R - HP^+H^T$) gives $P_k^+$, as written above. Try both and report which converges to the true R.
 - **Terminology:** innovation $d_k$ uses the prediction $\hat{x}^-$; residual $\varepsilon_k$ uses the updated $\hat{x}^+$. (Labbe's book calls $d_k$ the "residual"; don't mix them up.)
 - ⚠️ **Known limitation:** the paper mostly assumes R is known and adapts Q. Adapting **both** at once can let the filter "trade" one against the other. Watch for this; it's a legitimate finding for the report.
@@ -115,7 +115,7 @@ flowchart TD
 - **Discrete-time system:** the motion is sampled every $\Delta t$ → a difference equation; the filter runs sample by sample.
 - **Optimal digital filter:** the KF is the minimum-mean-square-error estimator, the recursive, time-varying extension of the Wiener filter. In steady state it reduces to a fixed **IIR filter**.
 - **Innovation statistics:** a correctly tuned filter's innovation $d_k$ is **white noise** (flat autocorrelation). The adaptive method uses this sequence's statistics.
-- **The forgetting factor is a first-order IIR filter:** $R_k = a R_{k-1} + (1-a)x_k$ is an EMA with a single pole at $z = a$, where $a$ is the weight on the old value ($a = \alpha$ or $1-\alpha$ depending on the paper's convention, see above).
+- **The forgetting factor is a first-order IIR filter:** $R_k = \alpha R_{k-1} + (1-\alpha)x_k$ is an EMA with a single pole at $z = \alpha$.
 
 ## 4. Papers
 
@@ -158,6 +158,7 @@ WORKPLAN.md        ← day-by-day tasks with checkboxes, start to submission
 requirements.txt
 src/               ← your code
   linear_kf.py       ← plain (and later adaptive) KF, paper's linear case (Days 3, 5)
+  table1.py          ← paper's Table I: plain KF with Q and R scaled (Day 4)
   run_experiments.py ← one command regenerates every result (Day 11)
 results/           ← plots, Tables I/II, RMSE table, notes.md
 report/            ← final report + demo video link (Days 13–14)
@@ -167,10 +168,12 @@ report/            ← final report + demo video link (Days 13–14)
 
 | Phase | Days | Outcome | Status |
 |---|---|---|---|
-| 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | 🟡 Days 1, 3 done; Day 2 nearly done |
+| 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | 🟡 Days 1–4 done; Days 5–6 left |
 | 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | ☐ |
 | 3. Write up and submit | 13–15 | Report, optional demo video, viva prep, submission | ☐ |
 
-Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 12 task days remain (Days 4–15); the core path alone is 7.
+Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 11 task days remain (Days 5–15); the core path alone is 7.
 
 **Verified so far:** `src/linear_kf.py` matches the paper's Sec. IV setup (constant-velocity model, structured Q, q₀ = 0.01, r₀ = 0.1, 100 steps). Averaged over 200 seeds its position MSE is ≈ 0.053 vs the paper's 0.051. Noise is drawn with `method="cholesky"`, so a given seed gives the same result on any machine (seed 1: MSE 0.054).
+
+**Table I (Day 4, `results/table1.md`, 100 seeds):** the diagonal (correct Q/R ratio) is 0.053 in every cell vs the paper's 0.051, and the cells with Q too large match the paper within seed-to-seed spread (they approach r₀ = 0.1, i.e. the filter just follows the measurements). The cells with **Q too small** follow the same trend but are 2–10× lower than the paper's (e.g. 0.455 vs 3.54). This is not random variation: 0.219 and 3.54 are above the largest value seen in 300 seeds. Using position + velocity error instead of position only doesn't explain it either. The paper doesn't give enough detail to pin down the cause; it's reported as a discrepancy rather than tuned away.

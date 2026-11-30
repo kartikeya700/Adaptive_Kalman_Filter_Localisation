@@ -104,9 +104,22 @@ $$
 
 - We still need to select the initial $Q_0$ and $R_0$ just like the CEKF. After that the filter estimates $Q_{k-1}$ and $R_k$ using the innovation (as we can write process noise as $K_kd_k$ so it determines Q) and residual (because innovation based eqn can give us non positive definite R which is not possible)
 
-## Section IV : The model
-- The AEKF cant beat a perfectly tuned model it gives mostly better or similar results for all values of $R$ and $Q$ but for $\dfrac{Q}{R}$ ratios which are near their true value, the CEKF performs better. AEKF has the advantage that it doesnt need tuning so changing something doesnt need us to change and tune the filter again.
+## Section IV : Simple linear case study
+- **Model:** a vehicle moving in a straight line, state $x = [p,\ \dot{p}]^T$ (position, velocity), measurement = position only.
 
+$$
+\begin{aligned}
+F = \begin{bmatrix}1 & \Delta t\\ 0 & 1\end{bmatrix}, \quad H = \begin{bmatrix}1 & 0\end{bmatrix}, \quad Q = q_0\begin{bmatrix}\Delta t^3/3 & \Delta t^2/2\\ \Delta t^2/2 & \Delta t\end{bmatrix}, \quad R = r_0
+\end{aligned}
+$$
+
+- **Values:** $\Delta t = 1$, $q_0 = 0.01$, $r_0 = 0.1$, 100 steps, vehicle starts from rest, $x_0 = [0,\ 0]^T$, $P_0 = 0$, $\alpha = 0.3$.
+- **Table I (CEKF):** the filter's $Q$ and $R$ are each scaled by 0.01, 0.1, 1, 10, 100. Every cell with the correct $Q/R$ ratio (the diagonal) gives MSE $= 0.051$, because scaling $Q$ and $R$ together leaves $K$ unchanged, so only the ratio matters. Too small a $Q/R$ (filter trusts its model too much) is much worse than too large (filter just follows the measurements, MSE → $r_0$).
+- **Table II (AEKF):** the scaled values are only the starting $Q$ and $R$. The AEKF can't beat a perfectly tuned filter: on the diagonal it is slightly worse (0.072–0.076 vs 0.051). But it is far better when badly tuned (worst 0.17 vs 41.4), and it needs no tuning, so if something changes we don't have to re-tune the filter.
+
+### My reproduction of Table I (`src/table1.py`, 100 seeds)
+- Diagonal: 0.053 in every cell vs the paper's 0.051 ✅. Cells with $Q$ too large match within seed-to-seed spread ✅.
+- Cells with $Q$ too small follow the same trend but are 2–10× lower than the paper's (e.g. 0.455 vs 3.54). This is not random variation: 0.219 and 3.54 are above the largest value seen in 300 seeds, and using position + velocity error doesn't explain it either. The paper doesn't give enough detail to find the cause, so I'm reporting it as a discrepancy, not tuning my code to match.
 
 ---
 
@@ -128,7 +141,7 @@ $$
 - When we multiply two Gaussians, we get another Gaussian proportional to some Gaussian; basically, for $\text{prior} \times \text{likelihood}$ the distribution will be:
   $$\sim \mathcal{N}\left(\frac{\sigma_1^2\mu_2 + \sigma_2^2\mu_1}{\sigma_1^2 + \sigma_2^2}, \frac{\sigma_1^2\sigma_2^2}{\sigma_1^2 + \sigma_2^2}\right)$$
 - We can think of multiplication like if we have one value vs if we have two values: we will be able to predict the result and be more confident about it thus reducing variance (less wide lobe in Gaussian).
-- We can write the mean for the product of two Gaussians as $\mu = W_1\mu_1 + W_2\mu_2$ and $W_2 = 1 - W_1$ so, $\mu = K\mu_1 + (1-K)\mu_2$. $K$ here is called the **Kalman gain**; it tells us how much we trust the measurement and how much we distrust the prediction.
+- We can write the mean for the product of two Gaussians as $\mu = W_1\mu_1 + W_2\mu_2$ and $W_2 = 1 - W_1$ so, $\mu = K\mu_1 + (1-K)\mu_2$, where $\mu_1$ is the measurement and $\mu_2$ is the prediction. $K$ here is called the **Kalman gain**; it tells us how much we trust the measurement and how much we distrust the prediction. From the product formula, $K = \dfrac{\sigma_2^2}{\sigma_1^2 + \sigma_2^2} = \dfrac{\bar{P}}{\bar{P} + R}$.
 
 - The **Kalman filter** equations are:
 
@@ -250,8 +263,7 @@ where $H$ is the measurement function, $z$, $R$ are the measurement mean and cov
   - **Large $R$:** Implies a lot of noise in the measurements, so the filter relies more on the prediction and the covariance is large.
   - **Small $R$:** Implies measurements are accurate enough that we need not rely much on the prediction, so covariances are smaller.
   - *(Note: Less covariance doesn't mean velocity and position are unrelated in the physical system—just that there was no linear correlation in the mathematical model.)*
-- **Filter Initialization:** We get the first measurement $z_0$ and compute $x_0$ from $z_0$ using:
-  $$x_0 = H^{-1}z_0$$
-  For initializing $P$, we use measurement error $R_0$ for the terms being measured, and the square of the maximum value for the unmeasured terms (e.g., for variance of position we use $R_0$, and for velocity we use $v_{\max}^2$).
+- **Filter Initialization:** We get the first measurement $z_0$ and use it to fill in the parts of the state that are measured; the unmeasured parts start at a reasonable guess (often 0). $H$ is usually not square (here it is $1\times2$), so it can't be inverted; $x_0 = H^{-1}z_0$ is only notation for "put the measurement into the measured states". For the position–velocity model: $x_0 = [z_0,\ 0]^T$.
+For initializing $P$, we use the measurement noise $R$ for the terms being measured, and the square of the maximum expected value for the unmeasured terms (e.g., position variance $= R$, velocity variance $= v_{\max}^2$).
 - **Batch Processing:** Running the filter through a set of already collected data all at once instead of one by one, and saving all the outputs and attributes of the filter.
-- **Smoothing the Results (RTS Smoother):** Instead of making an estimate partway between measurement and prediction, the estimate will either fully incorporate the measurement or ignore it depending on what future measurements tell us about the object. This is called the **Rauch-Tung-Striebel (RTS) smoother**, and it is only possible if we already have the complete dataset from batch processing.
+- **Smoothing the Results (RTS Smoother):** A normal Kalman filter estimates step $k$ using only measurements up to $k$. A smoother also uses the *future* measurements: after the normal forward pass, the **Rauch-Tung-Striebel (RTS) smoother** runs a second pass backwards through the data and refines every past estimate, weighting the correction by the covariances. The result is smoother and more accurate than the filter's output, but it only works offline, after the whole dataset has been collected (batch processing), so it can't be used in real time.

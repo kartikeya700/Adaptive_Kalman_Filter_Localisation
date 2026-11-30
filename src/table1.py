@@ -22,9 +22,9 @@ def position_mse(est, true_states):
 
 def table_markdown(mine, paper, title):
     """Build a markdown table where every cell compares my results vs the paper's"""
-    header = "| R \\ Q |" + " | ".join(f"{s:g}.Q" for s in SCALES) + " | "
+    header = "| R \\ Q |" + " | ".join(f"{s:g}Q" for s in SCALES) + " | "
     divider = "|---" * (len(SCALES) + 1) + "|"
-    lines = [f"## {title}", "", "Each cell: **My Results** (paper). Position MSE,", "", header, divider]
+    lines = [f"## {title}", "", "Each cell: **My Results** (paper). Position MSE", "", header, divider]
 
     for i, r_scale in enumerate(SCALES):
         cells = [f"**{mine[i, j]:.3g}** ({paper[i, j]:g})" for j in range(len(SCALES))]
@@ -35,7 +35,7 @@ if __name__ == "__main__":
     # Simulate the 100 worlds once as every cell uses these same runs, only the filter gets the wrong values
     runs = [simulate(STEPS, Q0_TRUE, R0_TRUE, seed) for seed in range(N_SEEDS)]
 
-    # Fill the 5x5 grid : row i = scale R and column i = scale Q
+    # Fill the 5x5 grid : row i = scale R and column j = scale Q
     table = np.zeros((len(SCALES), len(SCALES)))
     for i, r_scale in enumerate(SCALES):
         for j, q_scale in enumerate(SCALES):
