@@ -76,6 +76,7 @@ $$
 w_{k-1} = x_k - \phi(x_{k-1}, u_{k-1})
 \end{aligned}
 $$
+
 as true new state is not known i.e. $x_k$,
 
 $$
