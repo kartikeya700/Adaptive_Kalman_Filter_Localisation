@@ -1,6 +1,5 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from numpy.ma.core import sort
 
 from linear_kf import RESULTS, STEPS, Q0_TRUE, R0_TRUE, make_Q, simulate, kalman_filter
 
