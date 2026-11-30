@@ -21,7 +21,7 @@ We use covariance matching (adaptive estimation technique) to tune the covarianc
 
 $$
 \begin{aligned}
-R_k = S_k - H_k^([1])P_k^(-)H_k^([1]T)\\
+R_k = S_k - H_k^{[1]}P_k^{-}H_k^{[1]T}\\
 \end{aligned}
 $$
 
@@ -29,12 +29,12 @@ where, $S_k$ is the covariance matrix of the innovation. $R_k$ should be positiv
 
 $$
 \begin{aligned}
-\bar{S_k} = E[\varepsilon_k\varepsilon_k^T] = R_k - H_k^[1]P_k^(-)H_k^([1]T)\\
+\bar{S_k} = E[\varepsilon_k\varepsilon_k^T] = R_k - H_k^{[1]}P_k^{-}H_k^{[1]T}\\
 R_k = E[\varepsilon_k\varepsilon_k^T] + H_k^{[1]}P_k^{-}H_k^{[1]T}\\
 \end{aligned}
 $$
 
-to implement this equation, the expectation operation over $\varepsilon_k\varepsilon_k^T$ is approximating the value over time. Instead of using the moving window, the paper introduces a forgetting factor $0<=\alpha$<=1$
+to implement this equation, the expectation operation over $\varepsilon_k\varepsilon_k^T$ is approximating the value over time. Instead of using the moving window, the paper introduces a forgetting factor $0\le\alpha\le1$
 
 ---
 
