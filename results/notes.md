@@ -17,6 +17,24 @@ The paper is trying to set up the noise covariance matrices **$Q$ (process noise
 
 **B. Adaptive Extended Kalman Filter**
 We use covariance matching (adaptive estimation technique) to tune the covariance matrix of the innovation and residual based on their theoretical values. **Innovation**, $d_k = z_k - H_k x_k^-$, is the diff between actual measurement and its predicted value while **Residual**, $\varepsilon_k = z_k - H_k x_k^+$, is the diff between actual measurement and its estimated value using info available at step $k$.
+1. *Residual Based Adaptive Estimation of R*
+
+$$
+\begin{aligned}
+R_k = S_k - H_k^([1])P_k^(-)H_k^([1]T)\\
+\end{aligned}
+$$
+
+where, $S_k$ is the covariance matrix of the innovation. $R_k$ should be positive definite but this equation doesn't guarantee it so we use the residual based approach to estimate $R_k$
+
+$$
+\begin{aligned}
+\bar{S_k} = E[\varepsilon_k\varepsilon_k^T] = R_k - H_k^[1]P_k^(-)H_k^([1]T)\\
+R_k = E[\varepsilon_k\varepsilon_k^T] + H_k^([1])P_k^(-)H_k^([1]T)\\
+\end{aligned}
+$$
+
+to implement this equation, the expectation operation over $\varepsilon_k\varepsilon_k^T$ is approximating the value over time. Instead of using the moving window, the paper introduces a forgetting factor $0<=\alpha$<=1$
 
 ---
 
