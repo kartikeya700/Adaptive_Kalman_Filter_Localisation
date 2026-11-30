@@ -102,6 +102,11 @@ Q_k = \alpha Q_{k-1} + (1 - \alpha)(\bar{K}_k d_k d_k^T \bar{K}_k^T)\\
 \end{aligned}
 $$
 
+- We still need to select the initial $Q_0$ and $R_0$ just like the CEKF. After that the filter estimates $Q_{k-1}$ and $R_k$ using the innovation (as we can write process noise as $K_kd_k$ so it determines Q) and residual (because innovation based eqn can give us non positive definite R which is not possible)
+
+## Section IV : The model
+- The AEKF cant beat a perfectly tuned model it gives mostly better or similar results for all values of $R$ and $Q$ but for $\dfrac{Q}{R}$ ratios which are near their true value, the CEKF performs better. AEKF has the advantage that it doesnt need tuning so changing something doesnt need us to change and tune the filter again.
+
 
 ---
 
