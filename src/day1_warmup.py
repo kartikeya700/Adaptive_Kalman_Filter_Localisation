@@ -1,5 +1,9 @@
+from pathlib import Path
+
 import numpy as np
 import matplotlib.pyplot as plt
+
+from linear_kf import RESULTS
 
 A = np.array([[4.0, 7.0], [2.0, 6.0]])
 B = np.array([[1.0, 2.0], [3.0, 4.0]])
@@ -16,5 +20,5 @@ y = np.sin(t)
 plt.plot(t, y, label="sin(t)")
 plt.xlabel("t (rad)"); plt.ylabel("Amplitude"); plt.title("Day 1 test plot")
 plt.grid(True); plt.legend(); plt.tight_layout()
-plt.savefig("results/day1_test.png", dpi=150)
+plt.savefig(RESULTS / "day1_test.png", dpi=150)
 plt.show()
