@@ -127,10 +127,6 @@ $$
 - **Table I (CEKF):** the filter's $Q$ and $R$ are each scaled by 0.01, 0.1, 1, 10, 100. Every cell with the correct $Q/R$ ratio (the diagonal) gives MSE $= 0.051$, because scaling $Q$ and $R$ together leaves $K$ unchanged, so only the ratio matters. Too small a $Q/R$ (filter trusts its model too much) is much worse than too large (filter just follows the measurements, MSE → $r_0$).
 - **Table II (AEKF):** the scaled values are only the starting $Q$ and $R$. The AEKF can't beat a perfectly tuned filter: on the diagonal it is slightly worse (0.072–0.076 vs 0.051). But it is far better when badly tuned (worst 0.17 vs 41.4), and it needs no tuning, so if something changes we don't have to re-tune the filter.
 
-### My reproduction of Table I (`src/table1.py`, 100 seeds)
-- Diagonal: 0.053 in every cell vs the paper's 0.051 ✅. Cells with $Q$ too large match within seed-to-seed spread ✅.
-- Cells with $Q$ too small follow the same trend but are 2–10× lower than the paper's (e.g. 0.455 vs 3.54). This is not random variation: 0.219 and 3.54 are above the largest value seen in 300 seeds, and using position + velocity error doesn't explain it either. The paper doesn't give enough detail to find the cause, so I'm reporting it as a discrepancy, not tuning my code to match.
-
 ---
 
 # Reference Book
