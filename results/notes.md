@@ -64,7 +64,7 @@ to implement this equation, the expectation operation over $\varepsilon_k\vareps
 
 $$
 \begin{aligned}
-R_k = \alphaR_{k-1} + (1 - \alpha)(\varepsilon_k\varepsilon_k^T + H_k^{[1]}P_k^{-}H_k^{[1]T})\\
+R_k = \alpha R_{k-1} + (1 - \alpha)(\varepsilon_k\varepsilon_k^T + H_k^{[1]}P_k^{-}H_k^{[1]T})\\
 \end{aligned}
 $$
 
@@ -97,7 +97,7 @@ Similar to the estimation of R this also uses a forgetting factor $\alpha$ to av
 
 $$
 \begin{aligned}
-Q_k = \alphaQ_{k-1} + (1 - \alpha)(\bar{K}_k d_k d_k^T \bar{K}_k^T)\\
+Q_k = \alpha Q_{k-1} + (1 - \alpha)(\bar{K}_k d_k d_k^T \bar{K}_k^T)\\
 \end{aligned}
 $$
 
