@@ -108,10 +108,20 @@ $$
 - **Model:** a vehicle moving in a straight line, state $x = [p,\ \dot{p}]^T$ (position, velocity), measurement = position only.
 
 $$
-\begin{aligned}
-F = \begin{bmatrix}1 & \Delta t\\ 0 & 1\end{bmatrix}, \quad H = \begin{bmatrix}1 & 0\end{bmatrix}, \quad Q = q_0\begin{bmatrix}\Delta t^3/3 & \Delta t^2/2\\ \Delta t^2/2 & \Delta t\end{bmatrix}, \quad R = r_0
-\end{aligned}
+F = \begin{bmatrix} 
+1 & \Delta t \\ 
+0 & 1 
+\end{bmatrix}, \quad
+H = \begin{bmatrix} 
+1 & 0 
+\end{bmatrix}, \quad
+Q = q_0 \begin{bmatrix} 
+\Delta t^3 / 3 & \Delta t^2 / 2 \\ 
+\Delta t^2 / 2 & \Delta t 
+\end{bmatrix}, \quad
+R = r_0
 $$
+
 
 - **Values:** $\Delta t = 1$, $q_0 = 0.01$, $r_0 = 0.1$, 100 steps, vehicle starts from rest, $x_0 = [0,\ 0]^T$, $P_0 = 0$, $\alpha = 0.3$.
 - **Table I (CEKF):** the filter's $Q$ and $R$ are each scaled by 0.01, 0.1, 1, 10, 100. Every cell with the correct $Q/R$ ratio (the diagonal) gives MSE $= 0.051$, because scaling $Q$ and $R$ together leaves $K$ unchanged, so only the ratio matters. Too small a $Q/R$ (filter trusts its model too much) is much worse than too large (filter just follows the measurements, MSE → $r_0$).
