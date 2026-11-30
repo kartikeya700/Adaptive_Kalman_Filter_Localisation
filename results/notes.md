@@ -30,7 +30,7 @@ where, $S_k$ is the covariance matrix of the innovation. $R_k$ should be positiv
 $$
 \begin{aligned}
 \bar{S_k} = E[\varepsilon_k\varepsilon_k^T] = R_k - H_k^[1]P_k^(-)H_k^([1]T)\\
-R_k = E[\varepsilon_k\varepsilon_k^T] + H_k^([1])P_k^(-)H_k^([1]T)\\
+R_k = E[\varepsilon_k\varepsilon_k^T] + H_k^{[1]}P_k^{-}H_k^{[1]T}\\
 \end{aligned}
 $$
 
