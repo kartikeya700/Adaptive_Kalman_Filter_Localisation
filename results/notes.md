@@ -89,8 +89,8 @@ $$
 
 $$
 \begin{aligned}
-\mathrm{E}[\hat{w}_{k-1} \hat{w}_{k-1}^T] &= \mathrm{E}[\bar{K}_k (d_k d_k^T) \bar{K}_k^T] = \bar{K}_k \mathrm{E}[d_k d_k^T] \bar{K}_k^T \\
-\hat{Q}_{k-1} &= \bar{K}_k S \bar{K}_k^T
+\mathrm{E}[\hat{w}_{k-1} \hat{w}_{k-1}^T] = \mathrm{E}[\bar{K}_k (d_k d_k^T) \bar{K}_k^T] = \bar{K}_k \mathrm{E}[d_k d_k^T] \bar{K}_k^T \\
+\hat{Q}_{k-1} = \bar{K}_k S \bar{K}_k^T
 \end{aligned}
 $$
 
