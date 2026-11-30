@@ -11,9 +11,35 @@ The paper is trying to set up the noise covariance matrices **$Q$ (process noise
 ## Section III :
 **A. Conventional Extended Kalman Filter**
 - *Step - 0 : Initialization* (set up the mean value and covariance matrices of the states at $k = 0$; the starting estimate is the expected value of the initial state and the starting variance is the expected outer product of initial error), $+$ indicates after update (a posteriori)
+
+$$
+\begin{aligned}
+\hat{x}_0^{+} = E(x_0)\\
+P_0^{+} = E[(x_0 - \hat{x}_0^{+})(x_0 - \hat{x}_0^{+})^T]
+\end{aligned}
+$$
+
 - *Step - 1 : Prediction* (the state and its covariance matrices are projected one step forward to obtain the a priori estimates at $k$; state goes through the nonlinear function $\Phi(x_{k-1}^+, u_{k-1})$ and covariance goes through the Jacobian)
+
+$$
+\begin{aligned}
+\hat{x}_k^- = \mathbf{\Phi}(\hat{x}_{k-1}^+, u_{k-1})\\
+P_k^- = \mathbf{\Phi}_{k-1}^{[1]} P_{k-1}^+ \mathbf{\Phi}_{k-1}^{[1]T} + Q_{k-1}\\
+\end{aligned}
+$$
+
 - *Step - 2 : Correction* (actual measurement is compared with predicted measurement based on a priori estimate and then the difference is used to obtain a posteriori estimate)
 - To run the CEKF, the user needs to provide $Q_{k-1}$ and $R_k$ for Steps 1 and 2; the filter's performance depends on these two matrices. Conventionally, $R_k$ is a constant matrix based on the accuracy of measurements while $Q_{k-1}$ is assigned as a constant matrix using a trial-and-error approach.
+
+$$
+\begin{aligned}
+d_k = [z_k - h_k(\hat{x}_k^-)]\\
+S_k = H_k^{[1]} P_k^- H_k^{[1]T} + R_k\\
+\bar{K}_k = P_k^- H_k^{[1]T} [S_k]^{-1}\\
+\hat{x}_k^+ = \hat{x}_k^- + \bar{K}_k [d_k]\\
+P_k^+ = \{I - \bar{K}_k H_k^{[1]}\} P_k^-\\
+\end{aligned}
+$$
 
 **B. Adaptive Extended Kalman Filter**
 We use covariance matching (adaptive estimation technique) to tune the covariance matrix of the innovation and residual based on their theoretical values. **Innovation**, $d_k = z_k - H_k x_k^-$, is the diff between actual measurement and its predicted value while **Residual**, $\varepsilon_k = z_k - H_k x_k^+$, is the diff between actual measurement and its estimated value using info available at step $k$.
@@ -34,7 +60,47 @@ R_k = E[\varepsilon_k\varepsilon_k^T] + H_k^{[1]}P_k^{-}H_k^{[1]T}\\
 \end{aligned}
 $$
 
-to implement this equation, the expectation operation over $\varepsilon_k\varepsilon_k^T$ is approximating the value over time. Instead of using the moving window, the paper introduces a forgetting factor $0\le\alpha\le1$
+to implement this equation, the expectation operation over $\varepsilon_k\varepsilon_k^T$ is approximating the value over time. Instead of using the moving window, the paper introduces a forgetting factor $0\le\alpha\le1$. A larger $\alpha$ puts more weights on previous estimates and incurs less change in $R_k$ and so takes longer time to catch up with a change (In this paper $\alpha = 0.3$).
+
+$$
+\begin{aligned}
+R_k = \alphaR_{k-1} + (1 - \alpha)(\varepsilon_k\varepsilon_k^T + H_k^{[1]}P_k^{-}H_k^{[1]T})\\
+\end{aligned}
+$$
+
+2. *Innovation Based Adaptative Estimation of Q*
+To estimate $Q_{k-1}$ we can estimate the process noise using,
+
+$$
+\begin{aligned}
+w_{k-1} = x_k - \phi(x_{k-1}, u_{k-1})
+\end{aligned}
+$$
+as true new state is not known i.e. $x_k$,
+
+$$
+\begin{aligned}
+w_{k-1} &= x_k^+ - \phi(x_{k-1}^+, u_{k-1})\\
+&= x_k^+ - \hat{x}_k^- = \bar{K}_k [z_k - h_k(\hat{x}_k^-)]\\
+&= \bar{K}_k d_k\\
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+\mathrm{E}\left[ \hat{w}_{k-1} \hat{w}_{k-1}^T \right] &= \mathrm{E}\left[ \bar{K}_k (d_k d_k^T) \bar{K}_k^T \right] = \bar{K}_k \mathrm{E}\left[ d_k d_k^T \right] \bar{K}_k^T \\
+\hat{Q}_{k-1} &= \bar{K}_k S \bar{K}_k^T
+\end{aligned}
+$$
+
+Similar to the estimation of R this also uses a forgetting factor $\alpha$ to average estimates of Q over time
+
+$$
+\begin{aligned}
+Q_k = \alphaQ_{k-1} + (1 - \alpha)(\bar{K}_k d_k d_k^T \bar{K}_k^T)\\
+\end{aligned}
+$$
+
 
 ---
 
