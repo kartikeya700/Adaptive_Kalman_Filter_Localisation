@@ -1,4 +1,3 @@
-from PIL.Image import alpha_composite
 import numpy as np
 import matplotlib.pyplot as plt
 

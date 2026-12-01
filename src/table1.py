@@ -28,7 +28,7 @@ def table_markdown(mine, paper, title):
 
     for i, r_scale in enumerate(SCALES):
         cells = [f"**{mine[i, j]:.3g}** ({paper[i, j]:g})" for j in range(len(SCALES))]
-        lines.append(f"| {r_scale:g}.R | " + " | ".join(cells) + " |")
+        lines.append(f"| {r_scale:g}R | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 if __name__ == "__main__":

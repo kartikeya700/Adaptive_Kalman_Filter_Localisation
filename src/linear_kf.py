@@ -75,7 +75,7 @@ def run_filter(z, Q, R, x0, P0, adaptive, alpha, r_update, adapt_Q):
         x = x + K * d # Updated step, x+ (at k given k)
         P = (I - K @ H) @ P # Updated covariance, P+ (at k given k)
 
-        # Adaptive step for Q and R for nest step
+        # Adaptive step: new Q and R are used in the next step
         if adaptive:
             eps = zk - (H @ x).item() # residual = measurement - updated estimate
             P_used = P if r_update == "plus" else P_minus

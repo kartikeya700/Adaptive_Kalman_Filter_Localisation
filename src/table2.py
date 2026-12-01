@@ -14,7 +14,7 @@ PAPER_T2 = np.array([
     [0.17,   0.089,  0.081,  0.078,  0.074],
 ])
 
-def adaptive_table(runs, P0):
+def adaptive_table(runs, P0, r_update="plus"):
     """Fills the 5x5 grid with the adaptive filter's mean positionMSE.
     The scaled Q and R are only the filter's starting values, the filter then re-estimates both at every step
     """
@@ -26,7 +26,7 @@ def adaptive_table(runs, P0):
             R_start = r_scale * R0_TRUE
             mses = []
             for t, z in runs:
-                est, _, _ = adaptive_kalman_filter(z, Q_start, R_start, x0=np.zeros(2), P0=P0, alpha=ALPHA)
+                est, _, _ = adaptive_kalman_filter(z, Q_start, R_start, x0=np.zeros(2), P0=P0, alpha=ALPHA, r_update=r_update)
                 mses.append(position_mse(est, t))
             table[i, j] = np.mean(mses)
     return table
@@ -46,9 +46,16 @@ if __name__ == "__main__":
     print("\nSame grid with P0 = 0: ")
     print(t2_p0zero)
 
+    # Same as main version but with paper's printed R update (P-)
+    t2_pminus = adaptive_table(runs, P0=np.eye(2), r_update="minus")
+    print("\nSame grid with P0 = I, R update with P- (paper's printed equation): ")
+    print(t2_pminus)
+
     # Save both tables in the same markdown file, each cell "My result (paper)"
-    text = (table_markdown(t2, PAPER_T2, f"Table II: adaptive KF, P0 = I ({N_SEEDS} seeds, alpha = {ALPHA})") 
+    text = (table_markdown(t2, PAPER_T2, f"Table II: adaptive KF, P0 = I, R update with P+ ({N_SEEDS} seeds, alpha = {ALPHA})") 
             + "\n" 
-            + table_markdown(t2_p0zero, PAPER_T2, "Table II with P0 = 0 (adaptation gets stuck when Q starts small)"))
+            + table_markdown(t2_p0zero, PAPER_T2, "Table II with P0 = 0 (adaptation gets stuck when Q starts small)")
+            + "\n"
+            + table_markdown(t2_pminus, PAPER_T2, "Table II with P0 = I, R update with P- (filter diverges)")) 
     (RESULTS / "table2.md").write_text(text)
     print("Saved", RESULTS / "table2.md")

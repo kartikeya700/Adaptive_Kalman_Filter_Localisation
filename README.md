@@ -6,7 +6,7 @@ DSP Lab course project, BITS Pilani · Kartikeya Mittal (solo)
 
 > **Start here.** This README tells you *what* we're doing and *why*. [`WORKPLAN.md`](WORKPLAN.md) tells you *what to do today*, from the first setup to submission. Those two files are all you need.
 
-**Status:** Phase 1 in progress. Days 1–4 done (plain KF verified against the paper; Table I reproduced). Next: Day 5, the adaptive filter. Details in §8.
+**Status:** Paper recreated (Phase 1 core done). Days 1–5 done: plain KF verified, Tables I and II reproduced. Next: Day 6 (buffer + EKF reading), then the robot. Details in §8.
 
 ---
 
@@ -95,9 +95,9 @@ Q_k = \alpha Q_{k-1} + (1-\alpha)\left(K_k\, d_k d_k^T K_k^T\right)
 $$
 
 - The paper uses **α = 0.3** throughout. α multiplies the *old* value (confirmed from the paper's Sec. III): larger α → smoother but slower to react.
-- ⚠️ **P⁺ vs P⁻ (WORKPLAN Day 5):** the printed paper uses $HP_k^-H^T$ in the R update. The derivation ($E[\varepsilon\varepsilon^T] = R - HP^+H^T$) gives $P_k^+$, as written above. Try both and report which converges to the true R.
+- **P⁺ vs P⁻ (settled on Day 5):** the printed paper uses $HP_k^-H^T$ in the R update; the derivation ($E[\varepsilon\varepsilon^T] = R - HP^+H^T$) gives $P_k^+$. Tested: with $P^+$ the R estimate settles at the true R; with $P^-$ it settles ≈ 3.5× too high, and when Q adapts as well the filter diverges. **This project uses $P^+$.**
 - **Terminology:** innovation $d_k$ uses the prediction $\hat{x}^-$; residual $\varepsilon_k$ uses the updated $\hat{x}^+$. (Labbe's book calls $d_k$ the "residual"; don't mix them up.)
-- ⚠️ **Known limitation:** the paper mostly assumes R is known and adapts Q. Adapting **both** at once can let the filter "trade" one against the other. Watch for this; it's a legitimate finding for the report.
+- ⚠️ **Known limitation (seen on Day 5):** adapting **both** Q and R lets the filter "trade" one against the other: with both adapting, R settles ≈ 2× too high (0.22 vs 0.1) while the estimate is still good. Expect the same on the robot.
 
 ```mermaid
 flowchart TD
@@ -159,6 +159,8 @@ requirements.txt
 src/               ← your code
   linear_kf.py       ← plain (and later adaptive) KF, paper's linear case (Days 3, 5)
   table1.py          ← paper's Table I: plain KF with Q and R scaled (Day 4)
+  table2.py          ← paper's Table II: adaptive KF from scaled starting Q and R (Day 5)
+  day5_checks.py     ← adaptive vs plain from a wrong Q; P⁺ vs P⁻ in the R update (Day 5)
   run_experiments.py ← one command regenerates every result (Day 11)
 results/           ← plots, Tables I/II, RMSE table, notes.md
 report/            ← final report + demo video link (Days 13–14)
@@ -168,12 +170,21 @@ report/            ← final report + demo video link (Days 13–14)
 
 | Phase | Days | Outcome | Status |
 |---|---|---|---|
-| 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | 🟡 Days 1–4 done; Days 5–6 left |
+| 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | 🟡 Days 1–5 done (paper recreated); Day 6 left |
 | 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | ☐ |
 | 3. Write up and submit | 13–15 | Report, optional demo video, viva prep, submission | ☐ |
 
-Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 11 task days remain (Days 5–15); the core path alone is 7.
+Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 10 task days remain (Days 6–15); the core path alone is 6 (Days 7, 8, 10, 11, 13, 15).
 
 **Verified so far:** `src/linear_kf.py` matches the paper's Sec. IV setup (constant-velocity model, structured Q, q₀ = 0.01, r₀ = 0.1, 100 steps). Averaged over 200 seeds its position MSE is ≈ 0.053 vs the paper's 0.051. Noise is drawn with `method="cholesky"`, so a given seed gives the same result on any machine (seed 1: MSE 0.054).
 
 **Table I (Day 4, `results/table1.md`, 100 seeds):** the diagonal (correct Q/R ratio) is 0.053 in every cell vs the paper's 0.051, and the cells with Q too large match the paper within seed-to-seed spread (they approach r₀ = 0.1, i.e. the filter just follows the measurements). The cells with **Q too small** follow the same trend but are 2–10× lower than the paper's (e.g. 0.455 vs 3.54). This is not random variation: 0.219 and 3.54 are above the largest value seen in 300 seeds. Using position + velocity error instead of position only doesn't explain it either. The paper doesn't give enough detail to pin down the cause; it's reported as a discrepancy rather than tuned away.
+
+**Adaptive KF (Day 5, `linear_kf.py` → `adaptive_kalman_filter`, α = 0.3 on the old value, R update with $P^+$):**
+- **From a wrong Q** (`results/day5_adaptive.png`, seed 1, R correct): Q started 100× too small → plain KF MSE 0.197, adaptive 0.054. Q started 100× too big → plain 0.079, adaptive 0.052. The adaptive filter recovers almost the ideal 0.054 from either side.
+- **The Q estimate itself doesn't converge to the true Q:** each step's update $K d d^T K^T$ is a rank-1 matrix, so the position term ends up ≈ 10× too high and the velocity term ≈ 100× too low, and both jump around. The filter still performs well because only the resulting gain matters, not the individual entries of Q.
+- **P⁺ vs P⁻** (`results/day5_R_check.png`, Q fixed at true, R starts 10× too big, 100 seeds): R settles at 0.101 with $P^+$ and 0.356 with $P^-$ (true 0.1).
+- **Table II** (`results/table2.md`, 100 seeds): two deliberate differences from the paper's printed setup, both forced by tests:
+  - **$P_0 = I$ instead of 0.** With $P_0 = 0$ and Q starting small, the gain starts near 0, so the Q update ($\propto K^2$) is smaller than Q itself and Q decays towards 0: adaptation gets stuck (MSE up to 315). The $P_0 = 0$ grid is saved alongside for comparison.
+  - **$P^+$ instead of $P^-$** (see §3); with $P^-$ and both Q and R adapting, every cell diverges (MSE 10–25).
+- **Result:** with these settings every cell is 0.079–0.092. Same conclusion as the paper: worse than a perfectly tuned plain KF on the diagonal (≈ 0.08 vs 0.053; paper 0.072–0.076 vs 0.051), but robust everywhere (worst 0.092 vs the plain KF's 14.6; paper 0.17 vs 41.4). One difference in shape: the paper's errors grow as the starting Q/R gets worse, ours are almost flat, because α = 0.3 on the old value forgets the starting values within ~5 steps ($0.3^5 \approx 0.002$).
