@@ -47,18 +47,26 @@ def simulate(steps, q, r, seed):
 
     return true_states, measurements
 
-# Kalman Filter
-def kalman_filter(z, Q, R, x0, P0):
-    """Return state estimates (steps, 2)"""
+# Kalman Filter: one loop, two simple functions to run it for different cases
+def run_filter(z, Q, R, x0, P0, adaptive, alpha, r_update, adapt_Q):
+    """The shared predict/update loop. Always returns three things: estimates, Q_hist and R_hist.
+    Call kalman_filter or adaptive_kalman_filter below this instead of calling directly.
+    """
     x = x0.reshape(2, 1).astype(float)
     P = P0.astype(float)
+    Q = np.array(Q, dtype=float) # making a copy, so adapting Q never changes the caller's matrix
+    R = float(R)
     I = np.eye(2)
+    n = len(z)
     estimates = np.zeros((len(z), 2))
+    Q_hist = np.zeros((n, 2, 2)) # Q estimates after every step
+    R_hist = np.zeros(n) # R estimates after every step
 
     for k, zk in enumerate(z):
         # Predict Step
         x = F @ x # Predicted State, x- (at k given k-1)
         P = F @ P @ F.T + Q # Predicted covariance, P- (at k given k-1)
+        P_minus = P # P- for the minus version of R update
 
         # Update Step
         d = zk - (H @ x).item() # innovation = measurement - prediction
@@ -67,9 +75,33 @@ def kalman_filter(z, Q, R, x0, P0):
         x = x + K * d # Updated step, x+ (at k given k)
         P = (I - K @ H) @ P # Updated covariance, P+ (at k given k)
 
-        estimates[k] = x.ravel()
+        # Adaptive step for Q and R for nest step
+        if adaptive:
+            eps = zk - (H @ x).item() # residual = measurement - updated estimate
+            P_used = P if r_update == "plus" else P_minus
+            R = alpha * R + (1 - alpha) * (eps**2 + (H @ P_used @ H.T).item()) # Eq 11 of paper for R update
+            if adapt_Q:
+                Q = alpha * Q + (1 - alpha) * (K @ K.T) * d**2 # Eqn 15 for Q update (d taken out as its scalar)
 
+        estimates[k] = x.ravel()
+        Q_hist[k] = Q
+        R_hist[k] = R
+
+    return estimates, Q_hist, R_hist
+
+def kalman_filter(z, Q, R, x0, P0):
+    """Plain KF. Returns only the estimates"""
+    estimates, _, _ = run_filter(z, Q, R, x0, P0, adaptive=False, alpha=0.0, r_update="plus", adapt_Q=False)
     return estimates
+
+def adaptive_kalman_filter(z, Q, R, x0, P0, alpha=0.3, r_update="plus", adapt_Q=True):
+    """Adaptive KF, returns estimates, Q_hist and R_hist
+    alpha -> forgetting factor = weight on old estimates
+    r_update -> plus: R update eqn uses P+
+                minus: R update eqn uses P-
+    adapt_Q -> False = adapt R only, keep Q fixed
+    """
+    return run_filter(z, Q, R, x0, P0, adaptive=True, alpha=alpha, r_update=r_update, adapt_Q=adapt_Q)
 
 # Main Function : Simulate -> Filter -> Plot
 if __name__ == "__main__" :
