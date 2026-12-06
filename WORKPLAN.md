@@ -12,19 +12,12 @@ Read [`README.md`](README.md) once first; it explains the method and has the equ
 
 ## Status
 
-**Where you are:** Days 1–3 done (see [Done](#done) at the end). Clear the leftovers (first item under Phase 1) first, then start Day 4.
+**Where you are:** Phase 1 done (paper recreated) and Days 6–8 done (Jacobian, simulator, ideal EKF), all in [Done](#done) at the end. Only the Labbe Ch. 11 reading from Day 6 is left; it moves into Day 9. Next: **Day 9**.
 
 | Day | Task | Level | Core? | Status |
 |---|---|---|---|---|
-| **Phase 1 — Recreate the paper** ||||||
-| 2 | Leftovers: finish reading, fix notes | 🟢 | ✅ | ☐ |
-| 4 | Reproduce the paper's Table I (Q/R scaling) | 🟡 | | ☐ |
-| 5 | Add the adaptive Q/R update; reproduce Table II | 🔴 | ✅ | ☐ |
-| 6 | **Buffer** + read about the EKF + derive the robot Jacobian | 🟢 | | ☐ |
 | **Phase 2 — Apply it to the robot** ||||||
-| 7 | Robot simulator | 🟡 | ✅ | ☐ |
-| 8 | Standard EKF on the robot | 🔴 | ✅ | ☐ |
-| 9 | Sanity checks: mistuned EKF + innovation whiteness | 🟡 | | ☐ |
+| 9 | Ch. 11 reading (from Day 6) + sanity checks: mistuned EKF + innovation whiteness | 🟡 | | ☐ |
 | 10 | Adaptive EKF on the robot | 🔴 | ✅ | ☐ |
 | 11 | Main experiments + RMSE table | 🟡 | ✅ | ☐ |
 | 12 | Forgetting-factor (α) study | 🟡 | | ☐ |
@@ -33,9 +26,9 @@ Read [`README.md`](README.md) once first; it explains the method and has the equ
 | 14 | **Buffer** + demo animation/video + tidy repo | 🟢 | | ☐ |
 | 15 | Viva prep + final check + **submit** | 🟢 | ✅ | ☐ |
 
-**Remaining:** 12 days of tasks (Days 4–15) + the Day 2 leftovers (≈ 1–1.5 h). Core path only (Days 5, 7, 8, 10, 11, 13, 15): 7 days.
+**Remaining:** 7 days of tasks (Days 9–15). Core path only (Days 10, 11, 13, 15): 4 days.
 
-**Milestones:** end of Day 5 = paper recreated · end of Day 11 = all results exist · Day 15 = submitted.
+**Milestones:** end of Day 5 = paper recreated ✅ · end of Day 11 = all results exist · Day 15 = submitted.
 
 ---
 
@@ -43,54 +36,9 @@ Read [`README.md`](README.md) once first; it explains the method and has the equ
 
 ---
 
-## Phase 1 — Recreate the paper
+## Phase 1 — Recreate the paper ✅
 
-### ☐ Leftovers from Day 2 🟢 (≈ 1–1.5 h)
-
-**Reading**
-- [ ] Finish Labbe **Ch. 6** (multivariate KF).
-- [ ] Read the paper's **Sec. III** (the method) and **Sec. IV** (the linear case study); mark Eqs. 8–15 against README §3.
-- [ ] While reading, settle **Eqs. 11 and 15: which term does α multiply?** (README §3 ⚠️). Write the answer in `results/notes.md`; it decides Day 5.
-
-**Fix `results/notes.md`**
-1. **Innovation vs residual (important for Day 5).** Labbe calls $y = z - H\bar{x}$ the "residual". The paper calls that the **innovation** $d_k$ (uses the *prior*), and uses **residual** $\varepsilon_k = z - H\hat{x}^+$ for the *posterior*. Add a line saying so; the adaptive method needs both.
-2. **Why the KF lags** (Ch. 4 point on non-linear signals): the cause is a **wrong process model** (the filter assumes the signal keeps its value/velocity while the real one is accelerating), not "constant variance".
-3. Ch. 4, "extreme sensor noise" case: the filter still works because the **process model is good (small, correct Q)**; "R ≫ P" isn't the condition.
-4. Gaussian product: add brackets, $\mu = \dfrac{\sigma_1^2\mu_2 + \sigma_2^2\mu_1}{\sigma_1^2+\sigma_2^2}$, $\sigma^2 = \dfrac{\sigma_1^2\sigma_2^2}{\sigma_1^2+\sigma_2^2}$.
-5. Ch. 6 covariance update: $P = (I - KH)\bar{P}$ (identity matrix $I$, not 1).
-
-**Done when:** α convention written down and the notes fixed.
-
-### ☐ Day 4 · Reproduce the paper's Table I 🟡
-
-**Goal:** reproduce the paper's Table I: the plain KF's position MSE when the filter's Q and R are scaled away from the true values. The paper's diagonal (Q/R ratio correct) is **0.051** everywhere; error grows as the ratio moves off. **File:** `src/table1.py` (import `simulate`, `kalman_filter`, `make_Q` from `linear_kf.py`).
-
-- [ ] Scale factors `[0.01, 0.1, 1, 10, 100]` for both Q (columns) and R (rows) → a 5×5 grid.
-- [ ] Each cell: average position MSE over **100 seeds** (same seeds for every cell, so the cells are comparable).
-- [ ] Print the table and save it as `results/table1.md`; put the paper's numbers next to yours.
-- [ ] Plot: MSE vs Q/R ratio (log x-axis), averaging cells with the same ratio; mark the true ratio. Save `results/day4_qr_ratio.png`.
-
-**Done when:** your diagonal is ≈ 0.05 in every cell, and the pattern off the diagonal matches the paper (small Q / large R blows up much more than large Q / small R). Exact values won't match (different random numbers).
-
-### ☐ Day 5 · Add the adaptive update; reproduce Table II 🔴
-
-**Goal:** the paper's method working on the linear case. **File:** add an `adaptive=True` option to `src/linear_kf.py` (return the Q and R estimates over time too).
-
-- [ ] **First (10 min):** settle the α convention from the paper (README §3 ⚠️) and write it in `results/notes.md`. Use the paper's form with α = 0.3.
-- [ ] After the update step, compute the **residual** $\varepsilon_k = z_k - H\hat{x}_k^+$ and apply the two equations in README §3. The new Q and R are used at the **next** step.
-- [ ] **Reproduce Table II:** same 5×5 grid as Day 4, but the scaled Q and R are now the adaptive filter's *starting* values. Save `results/table2.md` next to the paper's numbers. Expect: the AEKF diagonal is slightly *worse* than the plain KF (paper ≈ 0.072–0.076 vs 0.051), but the off-diagonal cells are far better (paper's worst ≈ 0.17 vs 41.4).
-- [ ] For two corner cells (0.01Q and 100Q, with R correct): plot plain-KF vs adaptive estimate, and the **Q estimate over time** vs the true Q. Save `results/day5_adaptive.png`.
-- [ ] **The P⁺ vs P⁻ check:** run the R update with $HP_k^+H^T$ and with $HP_k^-H^T$. Write two lines in `results/notes.md` on which one converges to the true R.
-
-**Done when:** your Table II has the same shape as the paper's (worse on the diagonal, much better off it). **Milestone: paper recreated.**
-
-### ☐ Day 6 · Buffer + EKF reading 🟢
-
-- [ ] **First:** finish anything left from Days 1–5.
-- [ ] Labbe **Ch. 11** (EKF): read the intro and the "robot localisation" example.
-- [ ] By hand: derive $F_k$ for the robot model in README §3 (differentiate each row w.r.t. $p_x, p_y, \theta$). Check it matches the README.
-
-**Done when:** you can explain why the robot needs an *Extended* KF but the Day 3 vehicle didn't.
+All done; details in [Done](#done). The self-check stays here for revision.
 
 ### Phase 1 self-check (answers below, cover them first)
 
@@ -111,64 +59,38 @@ Read [`README.md`](README.md) once first; it explains the method and has the equ
 
 ## Phase 2 — Apply it to the robot
 
-### ☐ Day 7 · Robot simulator 🟡
+### ☐ Day 9 · Ch. 11 reading + sanity checks 🟡
 
-**Goal:** ground truth + noisy sensors. **File:** `src/simulator.py`
+**Goal:** finish the EKF reading, then show *why* adaptation is needed; this is also your strongest DSP content. **File:** `src/day9_checks.py` (import from `ekf.py` and `simulator.py`).
 
-Suggested starting values (my choice, not from the paper; change if you like, but write them down):
+- [ ] **Reading (moved from Day 6):** Labbe **Ch. 11** intro and the robot localisation example. Compare its $F$ with your `jacobian_F` and add your Ch. 11 notes to `results/notes.md`.
+- [ ] **Mistuned EKF:** `run_ekf` with `M = M_TRUE / 100` (Q is built from M, so this makes Q 100× too small) and `R_seq` $= 0.25 I$ at every step (doesn't know about the jump). Compare RMSE overall / outside / inside the city with Day 8.
+- [ ] **Innovation whiteness:** `run_ekf` already returns `d` and `S`. **Normalise first:** $w_k = d_k[0]/\sqrt{S_k[0,0]}$. R jumps 36× in the city, so the raw innovations change size mid-run and their autocorrelation would mostly show that jump. Then autocorrelate $w$ as planned (`np.correlate`, normalised) for the ideal and the mistuned filter, and draw the 95% band $\pm 2/\sqrt{N}$. Save `results/day9_whiteness.png`.
+- [ ] **Optional (10 min): NIS check.** NIS (Normalised Innovation Squared) $= d_k^T S_k^{-1} d_k$. For a correctly tuned filter its average equals the number of measurements, here **2**. Print the average for both filters over a few seeds.
 
-| Parameter | Value |
-|---|---|
-| Time step $\Delta t$ | 0.1 s |
-| Duration | 90 s (900 steps) |
-| True motion | $v = 1$ m/s, $\omega = 0.1$ rad/s (a 10 m-radius circle) |
-| Odometry noise | $\sigma_v = 0.05$ m/s, $\sigma_\omega = 0.02$ rad/s |
-| GPS noise | $\sigma = 0.5$ m; **jumps to 3 m for 30 s ≤ t < 60 s** (the "city" segment) |
-
-- [ ] `simulate_robot(seed, gps_jump=True)` → true states `(N,3)`, odometry `(N,2)`, GPS `(N,2)`, and the true GPS σ at each step.
-- [ ] Plot the true circle and the GPS dots (the jump segment should look visibly messier). Save `results/day7_sim.png`.
-
-**Done when:** the plot looks right and re-running with the same seed gives the identical plot.
-
-### ☐ Day 8 · Standard EKF on the robot 🔴
-
-**Goal:** the "ideal EKF" baseline. **File:** `src/ekf.py`
-
-- [ ] Predict with the nonlinear model; covariance with the Jacobian $F_k$ from Day 6.
-- [ ] **True Q for the ideal filter:** odometry noise enters through the inputs, so $Q_k = G M G^T$ with $M = \text{diag}(\sigma_v^2, \sigma_\omega^2)$ and $G = \begin{bmatrix}\Delta t\cos\theta & 0\\ \Delta t\sin\theta & 0\\ 0 & \Delta t\end{bmatrix}$.
-- [ ] True R $= \sigma^2 I$ using the GPS σ at that step (the ideal filter "knows" about the jump; it's the best-case reference).
-- [ ] Plot the true path vs the EKF path; print position RMSE. Save `results/day8_ekf.png`.
-
-**Tip:** wrap the angle, `theta = np.arctan2(np.sin(theta), np.cos(theta))`, if it ever matters.
-
-**Done when:** EKF RMSE is clearly below raw GPS position RMSE (≈ 0.7 m outside the jump: $\sqrt{2}\times0.5$ for two axes).
-
-### ☐ Day 9 · Sanity checks 🟡
-
-**Goal:** show *why* adaptation is needed; this is also your strongest DSP content.
-
-- [ ] **Mistuned EKF:** fixed $R = 0.25 I$ for the whole run (doesn't know about the jump) and a Q 100× too small. Compare RMSE with Day 8.
-- [ ] **Innovation whiteness:** plot the autocorrelation of $d_k$ (x-component) for the ideal and the mistuned filter. Use `np.correlate(d - d.mean(), d - d.mean(), 'full')`, normalised. Save `results/day9_whiteness.png`.
-
-**Done when:** the ideal filter's autocorrelation is a spike at lag 0, and the mistuned one's isn't.
+**Done when:** the ideal filter's autocorrelation stays inside the band at every lag except 0; the mistuned one goes outside it at small lags; the mistuned RMSE inside the city is clearly worse than ideal.
 
 ### ☐ Day 10 · Adaptive EKF on the robot 🔴
 
-**Goal:** the paper's method on our application. Same file, `adaptive=True`.
+**Goal:** the paper's method on our application. **File:** `ekf.py`, a new `run_aekf(...)` (or an `adaptive=True` option) that also returns `Q_hist` `(N,3,3)` and `R_hist` `(N,2,2)`.
 
-- [ ] Port the Day 5 adaptive update. It's the same two equations, now with 3×3 Q and 2×2 R.
-- [ ] Start from the *mistuned* Q and R from Day 9.
-- [ ] Plot: true / ideal / mistuned / adaptive paths; and the **R estimate vs true R over time** (you should see it rise during 30–60 s).
+- [ ] **The adaptive filter carries Q as its own 3×3 matrix.** It can't adapt M. Start from $Q_0$ = `process_noise_Q(X0, M_TRUE / 100)`, then after every update $Q = \alpha Q + (1-\alpha)\,K d d^T K^T$ (use `np.outer(d, d)`; d is a 2-vector now). Don't rebuild Q from M inside the loop.
+- [ ] **R update** as on Day 5: residual $\varepsilon = z - H\hat{x}^+$, then $R = \alpha R + (1-\alpha)(\varepsilon\varepsilon^T + HP^+H^T)$. Start $R_0 = 0.25 I$. Use **α = 0.3** and **P⁺** (both settled on Day 5).
+- [ ] Your `P0` is already non-zero, so the Day 5 "stuck when P₀ = 0" problem shouldn't appear.
+- [ ] Plot: true / ideal / mistuned / adaptive paths; and **R[0,0] estimate vs true σ²** over time (should rise towards 9 during 30–60 s and drop back to 0.25).
 
-**Watch for:** Q and R adapting together and "trading off" (e.g. R grows but Q shrinks to compensate). If it happens, note it; that's the limitation flagged in README §3. A fallback that's still faithful to the paper: adapt R only, keep Q at the ideal value, and report both versions.
+**Watch for:**
+- **Q/R trade-off** (seen on Day 5: R settled 2× too high). Note it if it happens; it's the limitation in README §3.
+- **The true Q rotates with the heading** ($G$ depends on θ), so one Q estimate has to keep up as the robot turns. α = 0.3 forgets in ~5 steps, so it should.
+- **Fallback** that's still faithful to the paper: adapt R only, keep Q = `process_noise_Q(x, M_TRUE)` each step, and report both versions.
 
-**Done when:** adaptive RMSE during the jump segment is clearly closer to ideal than to mistuned.
+**Done when:** adaptive RMSE inside the city is clearly closer to ideal than to mistuned.
 
 ### ☐ Day 11 · Main experiments 🟡
 
 **File:** `src/run_experiments.py` (one script that regenerates every result, including Tables I and II)
 
-- [ ] Scenarios: **S1** correct initial tuning, no jump · **S2** wrong tuning, no jump · **S3** wrong tuning **+** GPS jump.
+- [ ] Scenarios: **S1** correct initial tuning, no jump · **S2** wrong tuning, no jump · **S3** wrong tuning **+** GPS jump. `simulate_robot(seed, gps_jump=False)` already gives the no-jump runs; "wrong tuning" = the Day 9 mistuned values (`M_TRUE / 100`, $R = 0.25I$).
 - [ ] Filters: ideal · mistuned · adaptive. Run each over **50 seeds** (Monte Carlo); report mean RMSE.
 - [ ] Write `results/rmse_table.md` (3×3 table) and save the position-error-vs-time plot for S3.
 
@@ -259,8 +181,13 @@ One line per day you work: what got done · what's blocked.
 | Day | Done | Blocked / notes |
 |---|---|---|
 | 1 | Setup, warm-up plot, paper Sec. I–II read and summarised | — |
-| 2 | Labbe Ch. 4 + notes; hand calc + `day2_1d_kf.py` match | Ch. 6 almost done; paper Sec. III/IV left |
+| 2 | Labbe Ch. 4 + 6 + notes; hand calc + `day2_1d_kf.py` match; paper Sec. III/IV read | — |
 | 3 | `linear_kf.py` + plot; verified vs paper (200-seed MSE 0.053 vs 0.051); 3 fixes applied, plot now reproducible | — |
+| 4 | Table I reproduced (diagonal 0.053 vs 0.051) | Q-too-small cells 2–10× below the paper (discrepancy) |
+| 5 | Adaptive KF + Table II; P⁺ vs P⁻ settled (P⁺); P₀ = I | — |
+| 6 | Jacobian derived + numerically checked | Ch. 11 reading moved to Day 9 |
+| 7 | Simulator; same seed → same data; GPS RMSE 0.71 / 4.31 m | — |
+| 8 | Ideal EKF: 0.125 / 0.196 m (seed 1) vs GPS 0.713 / 4.311 m | — |
 | | | |
 
 ---
@@ -282,6 +209,42 @@ Rule of thumb: if you couldn't explain a line in the viva, you shouldn't have it
 
 Kept for the report and viva. Newest first.
 
+### ✅ Day 8 · Ideal EKF on the robot 🔴
+
+`src/ekf.py`, `results/day8_ekf.png`. Predict with the nonlinear model and the Jacobian at the old estimate; $Q_k = GMG^T$ from the true odometry noise; $R_k = \sigma_k^2 I$ with the true GPS σ (knows about the city). $P_0 = \text{diag}(0.1, 0.1, 0.01)$.
+
+- [x] Position RMSE (seed 1): **0.125 m** outside the city, **0.196 m** inside, vs raw GPS 0.713 / 4.311 m. Over 50 seeds: 0.116 / 0.243 m.
+- [x] Checked as consistent: average NIS = 1.99 (should be 2), and the normalised innovation is white (lag-1 autocorrelation 0.034, inside the ±0.067 band). Day 9 reproduces this in your own script.
+
+### ✅ Day 7 · Robot simulator 🟡
+
+`src/simulator.py`, `results/day7_sim.png`. Values as planned (Δt = 0.1 s, 900 steps, v = 1 m/s, ω = 0.1 rad/s, σ_v = 0.05, σ_ω = 0.02, GPS σ 0.5 m → 3 m for 30 s ≤ t < 60 s).
+
+- [x] The true robot moves with the *exact* v and ω (a perfect 10 m circle); the noise is only in what odometry *reports*. So all process noise enters through the inputs, and $Q = GMG^T$ is the exact true Q.
+- [x] Same seed → identical data ✅. GPS position RMSE (seed 1): 0.713 m outside (expected √2 × 0.5 = 0.707), 4.311 m inside (expected √2 × 3 = 4.24). The city segment is exactly 300 steps.
+
+### ✅ Day 6 · Robot Jacobian 🟢 (Ch. 11 reading moved to Day 9)
+
+`src/day6_jacobian_check.py`.
+
+- [x] $F_k$ derived by hand and checked against central differences at 3 random states: all match. Matches README §3.
+- [x] Phase 2 self-check Q1: θ = 0, v = 1, Δt = 0.1 → $F_k = \begin{bmatrix}1&0&0\\0&1&0.1\\0&0&1\end{bmatrix}$ ✅.
+
+### ✅ Day 5 · Adaptive KF; Table II 🔴
+
+`src/linear_kf.py` (`adaptive_kalman_filter`), `src/table2.py`, `src/day5_checks.py`, `results/table2.md`, `results/day5_adaptive.png`, `results/day5_R_check.png`. Full results in README §8.
+
+- [x] α convention settled from the paper: α multiplies the old value, α = 0.3.
+- [x] From a wrong Q (seed 1): 100× too small → plain 0.197, adaptive 0.054; 100× too big → plain 0.079, adaptive 0.052.
+- [x] P⁺ vs P⁻: R settles at 0.101 with P⁺, 0.356 with P⁻ (true 0.1); with P⁻ and both adapting, Table II diverges (MSE 10–25). **Use P⁺.**
+- [x] Table II with P₀ = I: 0.079–0.092 everywhere (paper 0.071–0.17). With P₀ = 0 the adaptation gets stuck when Q starts small.
+
+### ✅ Day 4 · Table I 🟡
+
+`src/table1.py`, `results/table1.md`, `results/day4_qr_ratio.png`.
+
+- [x] Diagonal 0.053 in every cell (paper 0.051); Q-too-large cells match; Q-too-small cells 2–10× lower than the paper's (reported as a discrepancy; README §8).
+
 ### ✅ Day 3 · Code the paper's linear test case 🔴
 
 `src/linear_kf.py`, `results/day3_linear_kf.png`. Verified: the setup matches the paper's Sec. IV, $F = \begin{bmatrix}1&1\\0&1\end{bmatrix}$, $H = [1\ 0]$, $Q = q_0\begin{bmatrix}\Delta t^3/3 & \Delta t^2/2\\ \Delta t^2/2 & \Delta t\end{bmatrix}$, $q_0 = 0.01$, $r_0 = 0.1$, 100 steps, $x_0 = 0$, $P_0 = 0$. Averaged over 200 seeds the position MSE is ≈ **0.053** vs the paper's **0.051** (raw measurements ≈ 0.100).
@@ -291,10 +254,11 @@ Kept for the report and viva. Newest first.
 
 ### ✅ Day 2 · Kalman filter intuition 🟡
 
-`src/day2_1d_kf.py`, Ch. 4 notes in `results/notes.md`.
+`src/day2_1d_kf.py`; Ch. 4, Ch. 6 and paper Sec. I–IV notes in `results/notes.md`.
 
-- [x] Labbe **Ch. 4** (1-D Kalman filter)
+- [x] Labbe **Ch. 4** and **Ch. 6**
 - [x] Hand calculation, 3 steps, and the same in code. Both match: Step 1 $P^- = 1.1,\ K = 0.524,\ x^+ = 0.524$; Step 2 $P^-=0.624,\ K=0.384,\ x^+=0.784$; Step 3 $P^-=0.484,\ K=0.326,\ x^+=0.822$.
+- [x] Paper Sec. III–IV read; Eqs. 8–15 matched to README §3; notes corrections done.
 
 ### ✅ Day 1 · Setup + first read 🟢
 

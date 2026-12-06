@@ -6,7 +6,7 @@ DSP Lab course project, BITS Pilani · Kartikeya Mittal (solo)
 
 > **Start here.** This README tells you *what* we're doing and *why*. [`WORKPLAN.md`](WORKPLAN.md) tells you *what to do today*, from the first setup to submission. Those two files are all you need.
 
-**Status:** Paper recreated (Phase 1 core done). Days 1–5 done: plain KF verified, Tables I and II reproduced. Next: Day 6 (buffer + EKF reading), then the robot. Details in §8.
+**Status:** Paper recreated (Phase 1 done). Robot work started: Days 6–8 done (Jacobian checked, simulator, ideal EKF). Next: Day 9 (mistuned EKF + innovation whiteness), then the adaptive EKF. Details in §8.
 
 ---
 
@@ -67,6 +67,14 @@ F_k = \begin{bmatrix}1 & 0 & -v\Delta t\sin\theta\\ 0 & 1 & v\Delta t\cos\theta\
 $$
 
 GPS measures position only: $\mathbf{z}_k = [p_x,\ p_y]^T + \text{noise}$, so $H = \begin{bmatrix}1&0&0\\0&1&0\end{bmatrix}$. The motion model is nonlinear (the $\cos$, $\sin$), which is why we need the *Extended* KF.
+
+**Where the process noise comes from:** in our simulator the robot moves with the exact $v$ and $\omega$; only the odometry *readings* are noisy, with covariance $M = \text{diag}(\sigma_v^2, \sigma_\omega^2)$. That noise enters the state through the inputs, so the true process noise is
+
+$$
+Q_k = G M G^T, \qquad G = \begin{bmatrix}\Delta t\cos\theta & 0\\ \Delta t\sin\theta & 0\\ 0 & \Delta t\end{bmatrix}
+$$
+
+$Q_k$ depends on the heading, so it rotates as the robot turns. The ideal and mistuned EKFs build $Q_k$ from an assumed $M$; the adaptive EKF estimates the 3×3 $Q$ directly.
 
 ### EKF loop (paper Sec. III-A)
 
@@ -161,6 +169,9 @@ src/               ← your code
   table1.py          ← paper's Table I: plain KF with Q and R scaled (Day 4)
   table2.py          ← paper's Table II: adaptive KF from scaled starting Q and R (Day 5)
   day5_checks.py     ← adaptive vs plain from a wrong Q; P⁺ vs P⁻ in the R update (Day 5)
+  day6_jacobian_check.py ← hand-derived robot Jacobian vs central differences (Day 6)
+  simulator.py       ← robot ground truth, noisy odometry and GPS, city segment (Day 7)
+  ekf.py             ← EKF for the robot: ideal now, mistuned and adaptive next (Days 8–10)
   run_experiments.py ← one command regenerates every result (Day 11)
 results/           ← plots, Tables I/II, RMSE table, notes.md
 report/            ← final report + demo video link (Days 13–14)
@@ -170,11 +181,11 @@ report/            ← final report + demo video link (Days 13–14)
 
 | Phase | Days | Outcome | Status |
 |---|---|---|---|
-| 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | 🟡 Days 1–5 done (paper recreated); Day 6 left |
-| 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | ☐ |
+| 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | ✅ Done (paper recreated) |
+| 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | 🟡 Days 6–8 done; Days 9–12 left |
 | 3. Write up and submit | 13–15 | Report, optional demo video, viva prep, submission | ☐ |
 
-Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 10 task days remain (Days 6–15); the core path alone is 6 (Days 7, 8, 10, 11, 13, 15).
+Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 7 task days remain (Days 9–15); the core path alone is 4 (Days 10, 11, 13, 15).
 
 **Verified so far:** `src/linear_kf.py` matches the paper's Sec. IV setup (constant-velocity model, structured Q, q₀ = 0.01, r₀ = 0.1, 100 steps). Averaged over 200 seeds its position MSE is ≈ 0.053 vs the paper's 0.051. Noise is drawn with `method="cholesky"`, so a given seed gives the same result on any machine (seed 1: MSE 0.054).
 
@@ -188,3 +199,9 @@ Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WO
   - **$P_0 = I$ instead of 0.** With $P_0 = 0$ and Q starting small, the gain starts near 0, so the Q update ($\propto K^2$) is smaller than Q itself and Q decays towards 0: adaptation gets stuck (MSE up to 315). The $P_0 = 0$ grid is saved alongside for comparison.
   - **$P^+$ instead of $P^-$** (see §3); with $P^-$ and both Q and R adapting, every cell diverges (MSE 10–25).
 - **Result:** with these settings every cell is 0.079–0.092. Same conclusion as the paper: worse than a perfectly tuned plain KF on the diagonal (≈ 0.08 vs 0.053; paper 0.072–0.076 vs 0.051), but robust everywhere (worst 0.092 vs the plain KF's 14.6; paper 0.17 vs 41.4). One difference in shape: the paper's errors grow as the starting Q/R gets worse, ours are almost flat, because α = 0.3 on the old value forgets the starting values within ~5 steps ($0.3^5 \approx 0.002$).
+
+**Robot (Days 6–8, `simulator.py` + `ekf.py`):**
+- **Jacobian:** the hand-derived $F_k$ matches central differences at random states (`day6_jacobian_check.py`).
+- **Simulator** (`results/day7_sim.png`): Δt = 0.1 s, 900 steps, v = 1 m/s, ω = 0.1 rad/s (a 10 m circle), odometry σ_v = 0.05 m/s and σ_ω = 0.02 rad/s, GPS σ = 0.5 m per axis, rising to 3 m for 30 s ≤ t < 60 s (the "city", 300 steps). The same seed gives identical data. GPS position RMSE (seed 1): 0.713 m outside the city and 4.311 m inside, matching the expected √2·σ (0.707 and 4.24 m).
+- **Ideal EKF** (`results/day8_ekf.png`): true $M$ (so $Q_k = GMG^T$ exactly), true GPS σ at every step, $P_0 = \text{diag}(0.1, 0.1, 0.01)$. Position RMSE (seed 1): **0.125 m** outside the city and **0.196 m** inside, vs 0.713 and 4.311 m for raw GPS. Over 50 seeds: 0.116 and 0.243 m. For seed 1 that's an error about 6× smaller than raw GPS outside the city and about 22× smaller inside.
+- **Consistency check** (outside the repo scripts; Day 9 reproduces it): over 50 seeds the average NIS (Normalised Innovation Squared, $d^TS^{-1}d$) is 1.99, against 2 for a correctly tuned filter with 2 measurements. The normalised innovation is white (lag-1 autocorrelation 0.034, inside the 95% band of ±0.067). So the ideal EKF really is a correct reference.

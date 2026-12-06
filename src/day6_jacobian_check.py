@@ -33,5 +33,5 @@ if __name__ == "__main__":
         print(f"theta = {x[2]:+.3f} rad     match: {np.allclose(Fh, Fn, atol=1e-6)}")
         print(Fh, "\n")
 
-# Phase 2 self check question: theta = 0, v = 1 and dt = 0.1
-print("Self-check (theta = 0, v = 1): \n", jacobian_by_hand(np.zeros(3), np.array([1.0, 0.0])))
+    # Phase 2 self check question: theta = 0, v = 1 and dt = 0.1
+    print("Self-check (theta = 0, v = 1): \n", jacobian_by_hand(np.zeros(3), np.array([1.0, 0.0])))
