@@ -273,3 +273,5 @@ where $H$ is the measurement function, $z$, $R$ are the measurement mean and cov
 For initializing $P$, we use the measurement noise $R$ for the terms being measured, and the square of the maximum expected value for the unmeasured terms (e.g., position variance $= R$, velocity variance $= v_{\max}^2$).
 - **Batch Processing:** Running the filter through a set of already collected data all at once instead of one by one, and saving all the outputs and attributes of the filter.
 - **Smoothing the Results (RTS Smoother):** A normal Kalman filter estimates step $k$ using only measurements up to $k$. A smoother also uses the *future* measurements: after the normal forward pass, the **Rauch-Tung-Striebel (RTS) smoother** runs a second pass backwards through the data and refines every past estimate, weighting the correction by the covariances. The result is smoother and more accurate than the filter's output, but it only works offline, after the whole dataset has been collected (batch processing), so it can't be used in real time.
+
+## Ch - 11:
