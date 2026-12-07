@@ -1,3 +1,9 @@
+"""Day 9: sanity checks.
+(1) Mistuned EKFs vs the ideal one (RMSE).
+(2) Innovation whiteness: autocorrelation of the normalised innovation.
+(3) Innovation size: NIS (normalised innovation squared) over time.
+"""
+
 import numpy as np
 import matplotlib.pyplot as plt
 

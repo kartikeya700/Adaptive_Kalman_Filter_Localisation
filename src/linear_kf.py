@@ -1,3 +1,7 @@
+"""Day 3: plain Kalman filter on the paper's linear test case (Akhlaghi et al. 2017, Sec. IV).
+State x = [position, velocity]^T, measurement = position only.
+"""
+
 from pathlib import Path
 
 import numpy as np

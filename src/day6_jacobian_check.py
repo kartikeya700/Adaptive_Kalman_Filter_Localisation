@@ -1,3 +1,7 @@
+"""Day 6: check the hand-derived robot Jacobian F_k against a numerical derivative.
+Robot model (README Sec. 3): state x = [px, py, theta], input u = [v, omega].
+"""
+
 import numpy as np
 
 DT = 0.1

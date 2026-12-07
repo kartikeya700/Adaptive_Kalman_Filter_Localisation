@@ -1,3 +1,5 @@
+"""Day 8: Extended Kalman Filter for the robot (GPS + odometry)."""
+
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -67,6 +69,59 @@ def run_ekf(odometry, gps, M, R_seq, x0=X0, P0=P0):
         S_seq[k] = S
 
     return estimates, innovations, S_seq
+
+
+def run_aekf(odometry, gps, M, R0, alpha, adapt_Q, x0=X0, P0=P0):
+    """Adaptive EKF (paper Eqs. 11 and 15). R is always adapted; Q only if adapt_Q=True.
+       M (2, 2): odometry noise the filter assumes.
+                 adapt_Q=False -> Q is rebuilt from M every step (R-only adaptation)
+                 adapt_Q=True  -> Q starts at process_noise_Q(x0, M), then is adapted as a 3x3 matrix
+       R0 (2, 2): starting GPS noise covariance
+       alpha: forgetting factor = weight on the OLD estimate
+       Returns estimates (N, 3), innovations d (N, 2), S (N, 2, 2), Q_hist (N, 3, 3), R_hist (N, 2, 2).
+    """
+    n = len(gps)
+    x = x0.astype(float).copy()
+    P = P0.astype(float).copy()
+    Q = process_noise_Q(x, M)             # starting Q (only kept and adapted if adapt_Q)
+    R = R0.astype(float).copy()
+    I = np.eye(3)
+    estimates = np.zeros((n, 3))
+    innovations = np.zeros((n, 2))
+    S_seq = np.zeros((n, 2, 2))
+    Q_hist = np.zeros((n, 3, 3))
+    R_hist = np.zeros((n, 2, 2))
+
+    for k in range(n):
+        u = odometry[k]
+
+        # Predict
+        F = jacobian_F(x, u)
+        if not adapt_Q:
+            Q = process_noise_Q(x, M)       # R-only version: Q from the assumed M, as in run_ekf
+        x = motion_model(x, u)
+        P = F @ P @ F.T + Q
+
+        # Update (uses the R estimated up to the previous step)
+        d = gps[k] - H @ x                  # innovation
+        S = H @ P @ H.T + R
+        K = P @ H.T @ np.linalg.inv(S)
+        x = x + K @ d
+        P = (I - K @ H) @ P
+
+        # Adapt (new values are used from the NEXT step)
+        eps = gps[k] - H @ x                # residual: GPS minus UPDATED estimate
+        R = alpha * R + (1 - alpha) * (np.outer(eps, eps) + H @ P @ H.T)    # Eq. 11, with P+
+        if adapt_Q:
+            Q = alpha * Q + (1 - alpha) * (K @ np.outer(d, d) @ K.T)       # Eq. 15
+
+        estimates[k] = x
+        innovations[k] = d
+        S_seq[k] = S
+        Q_hist[k] = Q
+        R_hist[k] = R
+
+    return estimates, innovations, S_seq, Q_hist, R_hist
 
 
 def ideal_R_seq(gps_sigma):

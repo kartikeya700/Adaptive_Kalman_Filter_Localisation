@@ -1,3 +1,5 @@
+"""Day 5: reproduce the paper's Table II (adaptive KF started from scaled Q and R)."""
+
 import numpy as np
 
 from linear_kf import RESULTS, STEPS, Q0_TRUE, R0_TRUE, make_Q, simulate, kalman_filter, adaptive_kalman_filter

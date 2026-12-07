@@ -1,3 +1,5 @@
+"""Day 7: robot simulator. True path (a circle) + noisy odometry + noisy GPS."""
+
 from pathlib import Path
 
 import numpy as np

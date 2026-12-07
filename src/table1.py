@@ -1,3 +1,5 @@
+"""Day 4: reproduce the paper's Table I (plain KF with Q and R scaled away from the truth)."""
+
 import numpy as np
 import matplotlib.pyplot as plt
 

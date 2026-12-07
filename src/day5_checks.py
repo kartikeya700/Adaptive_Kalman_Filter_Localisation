@@ -1,3 +1,5 @@
+"""Day 5 checks: (1) two corner cells of Table II in detail, (2) P+ vs P- in the R update."""
+
 import numpy as np
 import matplotlib.pyplot as plt
 
