@@ -11,11 +11,11 @@ H = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
 # True odometry noise covariance M = diag(sigma_v^2, sigma_omega^2)
 M_TRUE = np.diag([SIGMA_V**2, SIGMA_OMEGA**2])
 
-# The filter knows the robot starts at the origin facing +x, with a little uncertainity
+# The filter knows the robot starts at the origin facing +x, with a little uncertainty
 X0 = np.zeros(3)
 P0 = np.diag([0.1, 0.1, 0.01])
 
-# Masks to solit results into "outside the city" and "inside the city"
+# Masks to split results into "outside the city" and "inside the city"
 IN_CITY = (TIMES >= JUMP_START) & (TIMES < JUMP_END)
 
 

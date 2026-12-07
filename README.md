@@ -6,7 +6,7 @@ DSP Lab course project, BITS Pilani · Kartikeya Mittal (solo)
 
 > **Start here.** This README tells you *what* we're doing and *why*. [`WORKPLAN.md`](WORKPLAN.md) tells you *what to do today*, from the first setup to submission. Those two files are all you need.
 
-**Status:** Paper recreated (Phase 1 done). Robot work started: Days 6–8 done (Jacobian checked, simulator, ideal EKF). Next: Day 9 (mistuned EKF + innovation whiteness), then the adaptive EKF. Details in §8.
+**Status:** Paper recreated (Phase 1 done). Robot: Days 6–10 done. **Main finding so far:** the paper's full method (adapt Q and R, α = 0.3) fails on the robot; adapting R only, with a longer memory (α = 0.95), gets close to the ideal filter. Next: Day 11 (main experiments). Details in §8.
 
 ---
 
@@ -36,17 +36,18 @@ flowchart LR
     E --> F
 ```
 
-Three filters, compared on the same simulated runs:
+Four filters, compared on the same simulated runs:
 
 1. **Ideal EKF:** Q and R set to the true values (best case, the reference).
 2. **Mistuned EKF:** Q and R set wrong (what happens in practice).
-3. **Adaptive EKF (AEKF):** starts mistuned, then corrects Q and R itself (the paper's method).
+3. **Adaptive EKF, R only (main):** starts with a wrong R and corrects it itself; Q comes from the assumed odometry noise. α = 0.95.
+4. **Paper's full AEKF:** adapts both Q and R with the paper's α = 0.3. Kept to show that it fails on this system (Day 10).
 
 Scenarios: correct tuning, wrong tuning, and **GPS noise that jumps mid-run** (our addition; the paper doesn't test this).
 
 **Deliverables:** Python code · comparison plots and an RMSE table · a demo video (< 3 min) · a short report.
 
-**What is new vs the paper (be honest about this in the viva):** nothing new in the method. The paper applies it to a power-system generator; we apply it to robot localisation, add a time-varying noise scenario, and study how the forgetting factor α trades reaction speed for smoothness. It's an implementation-and-application project, not new research.
+**What is new vs the paper (be honest about this in the viva):** nothing new in the method. The paper applies it to a power-system generator; we apply it to robot localisation, add a time-varying noise scenario, and study how the forgetting factor α trades reaction speed for smoothness. We also report a negative result: the paper's full Q + R method fails on our robot, and only R-only adaptation with a much longer memory works. It's an implementation-and-application project, not new research.
 
 ## 3. The method on one page
 
@@ -105,7 +106,7 @@ $$
 - The paper uses **α = 0.3** throughout. α multiplies the *old* value (confirmed from the paper's Sec. III): larger α → smoother but slower to react.
 - **P⁺ vs P⁻ (settled on Day 5):** the printed paper uses $HP_k^-H^T$ in the R update; the derivation ($E[\varepsilon\varepsilon^T] = R - HP^+H^T$) gives $P_k^+$. Tested: with $P^+$ the R estimate settles at the true R; with $P^-$ it settles ≈ 3.5× too high, and when Q adapts as well the filter diverges. **This project uses $P^+$.**
 - **Terminology:** innovation $d_k$ uses the prediction $\hat{x}^-$; residual $\varepsilon_k$ uses the updated $\hat{x}^+$. (Labbe's book calls $d_k$ the "residual"; don't mix them up.)
-- ⚠️ **Known limitation (seen on Day 5):** adapting **both** Q and R lets the filter "trade" one against the other: with both adapting, R settles ≈ 2× too high (0.22 vs 0.1) while the estimate is still good. Expect the same on the robot.
+- ⚠️ **Known limitation:** adapting **both** Q and R lets the filter "trade" one against the other. On the linear case (Day 5) this was mild: R settled ≈ 2× too high but the estimate stayed good. **On the robot (Day 10) it breaks the filter:** the true Q is tiny (precise odometry), far smaller than the noise in each step's $Kdd^TK^T$, so the Q estimate runs thousands of times too high, R collapses, and the filter just follows GPS. That's why the main adaptive filter here adapts R only.
 
 ```mermaid
 flowchart TD
@@ -171,7 +172,9 @@ src/               ← your code
   day5_checks.py     ← adaptive vs plain from a wrong Q; P⁺ vs P⁻ in the R update (Day 5)
   day6_jacobian_check.py ← hand-derived robot Jacobian vs central differences (Day 6)
   simulator.py       ← robot ground truth, noisy odometry and GPS, city segment (Day 7)
-  ekf.py             ← EKF for the robot: ideal now, mistuned and adaptive next (Days 8–10)
+  ekf.py             ← EKF for the robot: run_ekf (fixed Q, R) and run_aekf (adaptive R, optionally Q) (Days 8, 10)
+  day9_checks.py     ← mistuned EKFs, innovation whiteness, NIS (Day 9)
+  day10_adaptive.py  ← paper's Q + R method vs R-only adaptation (Day 10)
   run_experiments.py ← one command regenerates every result (Day 11)
 results/           ← plots, Tables I/II, RMSE table, notes.md
 report/            ← final report + demo video link (Days 13–14)
@@ -182,10 +185,10 @@ report/            ← final report + demo video link (Days 13–14)
 | Phase | Days | Outcome | Status |
 |---|---|---|---|
 | 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | ✅ Done (paper recreated) |
-| 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | 🟡 Days 6–8 done; Days 9–12 left |
+| 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | 🟡 Days 6–10 done; Days 11–12 left |
 | 3. Write up and submit | 13–15 | Report, optional demo video, viva prep, submission | ☐ |
 
-Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 7 task days remain (Days 9–15); the core path alone is 4 (Days 10, 11, 13, 15).
+Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 5 task days remain (Days 11–15); the core path alone is 3 (Days 11, 13, 15).
 
 **Verified so far:** `src/linear_kf.py` matches the paper's Sec. IV setup (constant-velocity model, structured Q, q₀ = 0.01, r₀ = 0.1, 100 steps). Averaged over 200 seeds its position MSE is ≈ 0.053 vs the paper's 0.051. Noise is drawn with `method="cholesky"`, so a given seed gives the same result on any machine (seed 1: MSE 0.054).
 
@@ -204,4 +207,21 @@ Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WO
 - **Jacobian:** the hand-derived $F_k$ matches central differences at random states (`day6_jacobian_check.py`).
 - **Simulator** (`results/day7_sim.png`): Δt = 0.1 s, 900 steps, v = 1 m/s, ω = 0.1 rad/s (a 10 m circle), odometry σ_v = 0.05 m/s and σ_ω = 0.02 rad/s, GPS σ = 0.5 m per axis, rising to 3 m for 30 s ≤ t < 60 s (the "city", 300 steps). The same seed gives identical data. GPS position RMSE (seed 1): 0.713 m outside the city and 4.311 m inside, matching the expected √2·σ (0.707 and 4.24 m).
 - **Ideal EKF** (`results/day8_ekf.png`): true $M$ (so $Q_k = GMG^T$ exactly), true GPS σ at every step, $P_0 = \text{diag}(0.1, 0.1, 0.01)$. Position RMSE (seed 1): **0.125 m** outside the city and **0.196 m** inside, vs 0.713 and 4.311 m for raw GPS. Over 50 seeds: 0.116 and 0.243 m. For seed 1 that's an error about 6× smaller than raw GPS outside the city and about 22× smaller inside.
-- **Consistency check** (outside the repo scripts; Day 9 reproduces it): over 50 seeds the average NIS (Normalised Innovation Squared, $d^TS^{-1}d$) is 1.99, against 2 for a correctly tuned filter with 2 measurements. The normalised innovation is white (lag-1 autocorrelation 0.034, inside the 95% band of ±0.067). So the ideal EKF really is a correct reference.
+- **Consistency check** (reproduced by `day9_checks.py`: NIS 2.02 outside / 2.06 inside, 0% of lags outside the whiteness band on seed 1): over 50 seeds the average NIS (Normalised Innovation Squared, $d^TS^{-1}d$) is 1.99, against 2 for a correctly tuned filter with 2 measurements. The normalised innovation is white (lag-1 autocorrelation 0.034, inside the 95% band of ±0.067). So the ideal EKF really is a correct reference.
+
+**Sanity checks (Day 9, `day9_checks.py`, 20 seeds, both mistuned filters use R = 0.25 fixed):**
+
+| Filter | Overall | Outside city | Inside city | NIS outside / inside (seed 1, expect 2) |
+|---|---|---|---|---|
+| Ideal | 0.171 m | 0.115 m | 0.238 m | 2.02 / 2.06 |
+| Q/100 | 0.248 m | 0.212 m | 0.291 m | 2.12 / 74.2 |
+| Q×100 | 0.599 m | 0.196 m | 0.999 m | 1.96 / 71.9 |
+
+- **NIS is the sharper test here.** It flags the wrong R in the city at once (≈ 36× too large; the true variance is 36× the assumed one). The whiteness test is weak: the mistuned filters have only 10–14% of lags outside the ±0.065 band, and their lag-1 values are still inside it.
+- **R matters more than Q on this robot:** the two mistuned filters' NIS curves are almost identical, even though their Q differs by 10⁴.
+
+**Adaptive EKF (Day 10, `day10_adaptive.py`, 20 seeds, position RMSE overall / outside / inside the city):**
+- **Paper's method (adapt Q and R, α = 0.3), started from Q/100 and R = 0.25:** 1.845 / 0.591 / 2.977 m. That's worse than the mistuned filter it started from (0.248 / 0.212 / 0.291 m) and close to raw GPS inside the city (4.27 m). On seed 1, the Q estimate settles ≈ 6500× above the true Q and R collapses (≈ 0.12 vs 0.25 outside, ≈ 0.53 vs 9 inside), so the filter trusts GPS and ignores the motion model. Extra checks: it fails the same way when started from the true Q, and longer memory only reduces the damage (α = 0.95: 0.78 m; α = 0.99: 0.37 m), never beating the mistuned filter.
+- **R only (Q from the true odometry noise), started from R = 0.025 (10× too small):** mistuned 0.405 / 0.165 / 0.660 m; adaptive with α = 0.3 0.446 / 0.297 / 0.627 m (the R estimate is too noisy: its spread is about as large as R itself); adaptive with **α = 0.95 0.206 / 0.143 / 0.284 m**, within 0.035 m of ideal. Extra check: any α from 0.7 to 0.99 gives 0.205–0.237 m.
+- **R tracking (α = 0.95, seed 1):** ≈ 8.8 vs a true 9 in the city, and ≈ 0.29 vs 0.25 outside (≈ 15% high). It rises in ~1–2 s after entering the city but takes ~7 s to fall after leaving, because it has to come down by a factor of 36 at the EMA's fixed rate.
+- **Consequence for the plan:** the main adaptive filter is R-only with α = 0.95; the experiments mistune R only, because R-only adaptation can't fix a wrong Q (extra check: from Q/100 it gets 0.35 m, worse than not adapting at all).
