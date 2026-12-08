@@ -27,7 +27,7 @@ JUMP_END = 60.0 # city segment ends (s)
 
 def motion_model(x, u):
     """Robot motion f(x, u): drive v*DT along heading theta and turn by omega*DT.
-       x = [px, py, theta], u = [v, omega]
+    x = [px, py, theta], u = [v, omega]
     """
     px, py, theta = x
     v, omega = u
@@ -43,11 +43,11 @@ def gps_sigma_at(t, gps_jump):
 
 def simulate_robot(seed, gps_jump=True):
     """Simulate one run.
-       Returns :- 
-       true_states(N, 3): true [px, py, theta] at each step
-       odometry (N, 2): noisy [v, omega] readings (what the wheels report)
-       gps (N, 2): noisy [px, py] readings
-       gps_sigma (N,): the true GPS sigma at each step (0.5 or 3 m)
+    Returns :- 
+    true_states(N, 3): true [px, py, theta] at each step
+    odometry (N, 2): noisy [v, omega] readings (what the wheels report)
+    gps (N, 2): noisy [px, py] readings
+    gps_sigma (N,): the true GPS sigma at each step (0.5 or 3 m)
     """
     rng = np.random.default_rng(seed)
     u_true = np.array([V_TRUE, OMEGA_TRUE])

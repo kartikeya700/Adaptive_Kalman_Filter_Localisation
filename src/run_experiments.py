@@ -2,6 +2,7 @@
 1. Tables I and II (paper recreation) by running table1.py and table2.py.
 2. Robot experiments: 3 scenarios x 4 filters x 50 seeds -> results/rmse_table.md + error plot.
 """
+
 import runpy
 from pathlib import Path
 

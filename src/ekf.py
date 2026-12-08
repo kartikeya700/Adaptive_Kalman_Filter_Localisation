@@ -35,10 +35,10 @@ def process_noise_Q(x, M):
 
 def run_ekf(odometry, gps, M, R_seq, x0=X0, P0=P0):
     """Run the EKF over one simulated run
-       odometry (N, 2), gps (N, 2): sensor readings
-       M (2, 2): the odometry noise covariance the filter BELIEVES (builds Q each step)
-       R_seq (N, 2, 2): GPS noise covariance the filter BELIEVES at each step
-       Returns estimates (N, 3), innovations d (N, 2), and innovation covariances S (N, 2, 2)
+    odometry (N, 2), gps (N, 2): sensor readings
+    M (2, 2): the odometry noise covariance the filter BELIEVES (builds Q each step)
+    R_seq (N, 2, 2): GPS noise covariance the filter BELIEVES at each step
+    Returns estimates (N, 3), innovations d (N, 2), and innovation covariances S (N, 2, 2)
     """
     x= x0.astype(float).copy()
     P = P0.astype(float).copy()
@@ -73,12 +73,12 @@ def run_ekf(odometry, gps, M, R_seq, x0=X0, P0=P0):
 
 def run_aekf(odometry, gps, M, R0, alpha, adapt_Q, x0=X0, P0=P0):
     """Adaptive EKF (paper Eqs. 11 and 15). R is always adapted; Q only if adapt_Q=True.
-       M (2, 2): odometry noise the filter assumes.
-                 adapt_Q=False -> Q is rebuilt from M every step (R-only adaptation)
-                 adapt_Q=True  -> Q starts at process_noise_Q(x0, M), then is adapted as a 3x3 matrix
-       R0 (2, 2): starting GPS noise covariance
-       alpha: forgetting factor = weight on the OLD estimate
-       Returns estimates (N, 3), innovations d (N, 2), S (N, 2, 2), Q_hist (N, 3, 3), R_hist (N, 2, 2).
+    M (2, 2): odometry noise the filter assumes.
+            adapt_Q=False -> Q is rebuilt from M every step (R-only adaptation)
+            adapt_Q=True  -> Q starts at process_noise_Q(x0, M), then is adapted as a 3x3 matrix
+    R0 (2, 2): starting GPS noise covariance
+    alpha: forgetting factor = weight on the OLD estimate
+    Returns estimates (N, 3), innovations d (N, 2), S (N, 2, 2), Q_hist (N, 3, 3), R_hist (N, 2, 2).
     """
     n = len(gps)
     x = x0.astype(float).copy()
