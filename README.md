@@ -5,20 +5,23 @@ which estimates the noise covariances Q and R online instead of tuning them by h
 reproduced first, then the method is applied to a simulated mobile robot that fuses noisy GPS with wheel odometry and
 drives through a "city" where the GPS noise jumps 36×.
 
-**Project site:** [kartikeya700.github.io/Adaptive_Kalman_Filter_Localisation](https://kartikeya700.github.io/Adaptive_Kalman_Filter_Localisation/) ·
-**Report:** [docs/report.pdf](docs/report.pdf)
+<p align="center">
+  <a href="https://kartikeya700.github.io/Adaptive_Kalman_Filter_Localisation/">Project site</a> ·
+  <a href="docs/report.pdf">Report (PDF)</a> ·
+  <a href="#video">Video</a>
+</p>
 
 <p align="center">
   <img src="results/robot/demo.gif" alt="A robot drives a circle; a standard EKF with a wrong GPS noise setting wanders in the city segment while the adaptive EKF stays on the path and its R estimate follows the true GPS noise" width="760"><br>
-  <em>Scenario S3: both filters start with the GPS noise set 10× too small, then the GPS noise jumps 36× in the city.
-  The standard EKF (red) wanders; the adaptive EKF (green) learns R online and stays within 0.3 m.</em>
+  <em>Wrongly tuned EKF (red) vs adaptive EKF (green) as the GPS noise jumps 36× in the city.</em><br>
+  <sub><code>results/robot/demo.gif</code></sub>
 </p>
 
 ## Video
 
 <!-- VIDEO: once the walkthrough is uploaded, replace the line below with
 [![Video walkthrough](docs/images/demo_poster.png)](https://youtu.be/YOUR_VIDEO_ID)
-(see SETUP.md, step 6) -->
+(see SETUP.md, step 8) -->
 🎬 A short video walkthrough (≈ 3 min) is coming soon.
 
 ## Highlights
@@ -38,12 +41,11 @@ drives through a "city" where the GPS noise jumps 36×.
 
 ## Results
 
-All robot numbers are position RMSE in metres, averaged over 50 simulated runs; everything is in [`results/`](results).
+Robot numbers are position RMSE in metres over 50 simulated runs; linear-case numbers are MSE over 100 runs.
 
-### Main result (robot, [`results/robot/rmse_table.md`](results/robot/rmse_table.md))
+### Main result: the robot
 
-Q always comes from the true odometry noise; "wrong R" means every non-ideal filter starts with R = 0.025 m², 10× too
-small.
+Q always comes from the true odometry noise; "wrong R" means the non-ideal filters start with R 10× too small.
 
 | Scenario | Ideal (knows true R) | Standard EKF (fixed R) | **Adaptive, R only (α = 0.95)** | Paper's Q + R (α = 0.3) |
 |---|---|---|---|---|
@@ -51,67 +53,112 @@ small.
 | S2: wrong R, no jump | 0.106 | 0.128 | **0.117** | 0.529 |
 | S3: wrong R + GPS jump | 0.172 | 0.407 | **0.203** | 1.949 |
 
-Inside the city (S3): ideal 0.243, standard 0.662, **adaptive 0.282**, Q + R 3.002 m. Adapting R costs almost nothing
-when the tuning is already right (S1) and recovers most of the loss when it is not (S3).
+<sub>Position RMSE (m), 50 runs · <code>results/robot/rmse_table.md</code></sub>
+
+Adapting R costs almost nothing when the tuning is already right (S1) and recovers most of the loss when it isn't (S3).
 
 <p align="center">
   <img src="results/robot/s3_error_vs_time.png" alt="RMS position error over time for four filters in scenario S3" width="860"><br>
-  <em>S3, RMS error over time (50 runs). The paper's Q + R filter (purple) diverges on 3 of the 50 runs after the city,
-  which is what makes its curve climb after 72 s; its median run ends near 0.36 m (both counted in
-  <code>rmse_table.md</code>).</em>
+  <em>S3 error over time. The Q + R curve climbs after 72 s because 3 of its 50 runs diverge.</em><br>
+  <sub><code>results/robot/s3_error_vs_time.png</code></sub>
 </p>
 
 ### Recreating the paper (linear case)
 
-| | Ours (100 runs) | Paper |
+| | Ours | Paper |
 |---|---|---|
-| Plain KF, correct Q/R ratio (Table I diagonal) | 0.053 in every cell | 0.051 |
-| Plain KF, Q too large (Table I upper triangle) | approaches r₀ = 0.1 | same |
-| Plain KF, Q too small (Table I lower triangle) | same trend, 2–10× lower (e.g. 0.455) | e.g. 3.54 |
+| Plain KF, correct Q/R ratio (Table I diagonal) | 0.053 | 0.051 |
+| Plain KF, Q too large | → r₀ = 0.1 | same |
+| Plain KF, Q too small (e.g. 0.01Q, 1R) | 0.455 | 3.54 |
 | Adaptive KF, correct ratio (Table II diagonal) | ≈ 0.08 | 0.072–0.076 |
 | Adaptive KF, worst starting point | 0.092 | 0.17 |
 
-The Q-too-small cells of Table I are a real discrepancy: the paper's values lie above the largest value seen in 300
-runs, and the paper does not give enough detail to find the cause, so it is reported, not tuned away. Full grids:
-[`table1.md`](results/paper_recreation/table1.md), [`table2.md`](results/paper_recreation/table2.md).
+<sub>Position MSE, 100 runs · <code>results/paper_recreation/table1.md</code>, <code>table2.md</code></sub>
+
+The Q-too-small cells of Table I are 2–10× below the paper's, beyond run-to-run spread; the paper doesn't give enough
+detail to find the cause, so this is reported, not tuned away.
+
+<details>
+<summary>Full Tables I and II (ours / paper)</summary>
+
+**Table I: plain KF.** Rows scale R, columns scale Q.
+
+| R \ Q | 0.01Q | 0.1Q | 1Q | 10Q | 100Q |
+|---|---|---|---|---|---|
+| 0.01R | 0.0528 / 0.051 | 0.0658 / 0.083 | 0.0847 / 0.0984 | 0.0953 / 0.0987 | 0.0977 / 0.0988 |
+| 0.1R | 0.0942 / 0.219 | 0.0528 / 0.051 | 0.0658 / 0.083 | 0.0847 / 0.0984 | 0.0953 / 0.0988 |
+| 1R | 0.455 / 3.54 | 0.0942 / 0.219 | 0.0528 / 0.051 | 0.0658 / 0.083 | 0.0847 / 0.098 |
+| 10R | 2.59 / 27.28 | 0.455 / 3.54 | 0.0942 / 0.219 | 0.0528 / 0.051 | 0.0658 / 0.083 |
+| 100R | 14.6 / 41.4 | 2.59 / 27.28 | 0.455 / 3.54 | 0.0942 / 0.219 | 0.0528 / 0.051 |
+
+<sub><code>results/paper_recreation/table1.md</code></sub>
+
+**Table II: adaptive KF** (α = 0.3, P₀ = I, R update with P⁺). The scaled Q and R are only the starting values.
+
+| R \ Q | 0.01Q | 0.1Q | 1Q | 10Q | 100Q |
+|---|---|---|---|---|---|
+| 0.01R | 0.0888 / 0.0714 | 0.0889 / 0.0787 | 0.0891 / 0.0788 | 0.0899 / 0.0788 | 0.0916 / 0.0789 |
+| 0.1R | 0.0797 / 0.09 | 0.0797 / 0.076 | 0.0797 / 0.0783 | 0.0794 / 0.0786 | 0.0788 / 0.0787 |
+| 1R | 0.0861 / 0.12 | 0.0861 / 0.089 | 0.0861 / 0.072 | 0.0858 / 0.073 | 0.0846 / 0.0736 |
+| 10R | 0.0885 / 0.13 | 0.0885 / 0.089 | 0.0885 / 0.087 | 0.0882 / 0.076 | 0.0871 / 0.076 |
+| 100R | 0.0865 / 0.17 | 0.0865 / 0.089 | 0.0865 / 0.081 | 0.0861 / 0.078 | 0.085 / 0.074 |
+
+<sub><code>results/paper_recreation/table2.md</code> (also has the P₀ = 0 and P⁻ variants)</sub>
+
+</details>
 
 <p align="center">
   <img src="results/paper_recreation/table1_qr_ratio.png" alt="Plain KF error against the Q/R ratio, lowest at the true ratio" width="560"><br>
-  <em>Plain KF: only the Q/R ratio matters, and the error is lowest at the true ratio.</em>
+  <em>Plain KF: only the Q/R ratio matters; error is lowest at the true ratio.</em><br>
+  <sub><code>results/paper_recreation/table1_qr_ratio.png</code></sub>
 </p>
 
-### Why the paper's full method fails on the robot, and R-only works
+### Why the paper's full method fails on the robot
+
+The robot's odometry is precise, so the true Q is about 10⁴ times smaller than R. Each Q update `K d dᵀ Kᵀ` is far
+noisier than that, so the Q estimate runs away, R collapses to compensate, and the filter just follows GPS. In the
+paper's linear case Q was only 10× smaller than R, so the same noise did little harm.
+
+<p align="center">
+  <img src="results/robot/paper_qr_failure.png" alt="Q estimate about ten thousand times too high and R estimate below the true GPS variance" width="700"><br>
+  <em>Paper's Q + R method: Q runs ~10⁴× too high, R falls below the true GPS variance.</em><br>
+  <sub><code>results/robot/paper_qr_failure.png</code></sub>
+</p>
+
+### Adapting R only
 
 <p align="center">
   <img src="results/robot/adaptive_r_only.png" alt="R-only adaptive EKF: paths, position error and R estimate tracking the true GPS variance" width="860"><br>
-  <em>R-only adaptation (seed 1): the R estimate (bottom right) climbs to the city's variance of 9 m² within about 4 s
-  and drops back after it. With the paper's α = 0.3 (orange) it is as noisy as R itself.</em>
+  <em>R estimate (bottom right) follows the true GPS variance with α = 0.95; with the paper's α = 0.3 it is too noisy.</em><br>
+  <sub><code>results/robot/adaptive_r_only.png</code></sub>
 </p>
 
-The robot's odometry is precise, so the true Q is tiny (about 2.5 × 10⁻⁵ m² per step, 10⁴ times smaller than R). Each
-step's Q update `K d dᵀ Kᵀ` is far noisier than that, so the Q estimate runs away upward, the filter starts trusting GPS
-too much, R collapses to compensate, and the estimate follows GPS. In the paper's linear case Q was only 10× smaller
-than R, so the same noise did little harm. Plot: [`paper_qr_failure.png`](results/robot/paper_qr_failure.png).
-
-### Forgetting factor α ([`results/robot/alpha_study.png`](results/robot/alpha_study.png))
+### Forgetting factor α
 
 <p align="center">
   <img src="results/robot/alpha_study.png" alt="RMSE, reaction time and R-estimate noise against alpha, with EMA theory" width="900"><br>
-  <em>S3, R-only, 50 runs. Accuracy is best at α = 0.95 (anything from 0.9 to 0.99 is within 6 mm). The R estimate's
-  noise matches the EMA formula at every α; its reaction time matches for α ≥ 0.9.</em>
+  <em>Accuracy, reaction time and smoothness against α, with EMA theory dashed.</em><br>
+  <sub><code>results/robot/alpha_study.png</code></sub>
 </p>
 
 | α | 0.1 | 0.3 (paper) | 0.5 | 0.7 | 0.9 | **0.95** | 0.99 |
 |---|---|---|---|---|---|---|---|
 | RMSE (m) | 0.846 | 0.435 | 0.299 | 0.237 | 0.208 | **0.203** | 0.209 |
-| Steps to reach 90% of the new R (theory ln 0.1 / ln α) | 3.4 (1.0) | 4.3 (1.9) | 5.1 (3.3) | 8.3 (6.5) | 20.5 (21.9) | 41.5 (44.9) | 194 (229) |
+| Steps to 90% of new R (theory) | 3.4 (1.0) | 4.3 (1.9) | 5.1 (3.3) | 8.3 (6.5) | 20.5 (21.9) | 41.5 (44.9) | 194 (229) |
 | R-estimate noise, std/mean (theory) | 1.25 (1.28) | 1.01 (1.04) | 0.79 (0.82) | 0.57 (0.59) | 0.29 (0.32) | 0.19 (0.23) | 0.08 (0.10) |
+
+<sub>Scenario S3, R only, 50 runs · <code>robot/alpha_study.py</code></sub>
+
+Best accuracy at α = 0.95. The R estimate behaves like the first-order IIR filter it is: its noise matches the EMA
+formula at every α, and its reaction time does for α ≥ 0.9.
 
 ### Sanity checks on the EKF
 
-The ideal EKF is consistent: its normalised innovation squared (NIS) averages 2.02 on a typical run against an
-expected 2, and its normalised innovation is white. With R wrong in the city, NIS jumps to about 72 at once, while the whiteness test
-barely notices, so NIS is the sharper check here ([`whiteness_nis.png`](results/robot/whiteness_nis.png)).
+<p align="center">
+  <img src="results/robot/whiteness_nis.png" alt="Innovation autocorrelation and NIS over time for the ideal and two mistuned EKFs" width="860"><br>
+  <em>Ideal EKF: NIS ≈ 2 and white innovations. With R wrong in the city, NIS jumps to ≈ 72; whiteness barely changes.</em><br>
+  <sub><code>results/robot/whiteness_nis.png</code></sub>
+</p>
 
 ## How it works
 
@@ -163,7 +210,8 @@ for 30 s ≤ t < 60 s.
 
 <p align="center">
   <img src="results/robot/simulator.png" alt="True circular path with GPS readings, spread much wider in the city segment" width="760"><br>
-  <em>The simulated run: GPS readings spread out 6× inside the city segment.</em>
+  <em>True path and GPS readings; GPS spreads out 6× in the city.</em><br>
+  <sub><code>results/robot/simulator.png</code></sub>
 </p>
 
 ### Differences from the printed paper
@@ -180,7 +228,7 @@ for 30 s ≤ t < 60 s.
 ```
 paper_recreation/   the base paper's linear case: KF, adaptive KF, Tables I and II
 robot/              the robot: simulator, EKF and adaptive EKF, every robot study, the demo animation
-results/            every table and figure, by topic (results/README.md)
+results/            every table and figure, by topic
 docs/               the project site (GitHub Pages) and the report
 run_all.py          regenerates everything in results/ (≈ 1 min)
 ```
@@ -224,7 +272,7 @@ Everything is seeded (`multivariate_normal(..., method="cholesky")`), so the tab
 ## Author
 
 **Kartikeya Mittal** ([@kartikeya700](https://github.com/kartikeya700)), B.E. Electronics and Communication
-Engineering, BITS Pilani. Digital Signal Processing Lab project.
+Engineering, BITS Pilani.
 
 ## References
 
