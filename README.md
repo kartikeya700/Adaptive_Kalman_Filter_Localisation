@@ -21,7 +21,7 @@ drives through a "city" where the GPS noise jumps 36×.
 
 <p align="center">
   <a href="https://youtu.be/avVp6L-DUYo">
-    <img src="docs/images/demo_poster.png" alt="Video walkthrough: adaptive Kalman filter for robot localisation" width="760">
+  <img src="https://img.youtube.com/vi/avVp6L-DUYo/maxresdefault.jpg" alt="Video walkthrough: adaptive Kalman filter for robot localisation" width="760">
   </a><br>
   <em>▶ Click to watch the walkthrough on YouTube.</em>
 </p>
