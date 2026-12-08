@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adaptive Kalman Filter Localisation | an EKF that learns its GPS noise online</title>
+<meta name="description" content="A Python recreation of Akhlaghi et al.'s adaptive Kalman filter (IEEE PES GM 2017), applied to GPS + odometry robot localisation with a 36x GPS noise jump.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Adaptive Kalman Filter Localisation">
+<meta property="og:description" content="Recreating online noise-covariance estimation for the Kalman filter, and applying it to a GPS + odometry robot: 0.20 m error vs 0.41 m for a wrongly tuned EKF.">
+<meta property="og:url" content="https://kartikeya700.github.io/Adaptive_Kalman_Filter_Localisation/">
+<meta property="og:image" content="https://kartikeya700.github.io/Adaptive_Kalman_Filter_Localisation/images/social_preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --ink: #16181d;
+    --muted: #5b6270;
+    --line: #e3e6ec;
+    --bg: #ffffff;
+    --soft: #f5f7fa;
+    --accent: #0b6e4f;
+    --accent-soft: #e6f3ee;
+    --code: #f0f2f5;
+    --maxw: 980px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--ink); background: var(--bg);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: var(--accent); }
+  img { max-width: 100%; height: auto; display: block; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em;
+         background: var(--code); padding: .1em .35em; border-radius: 4px; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92);
+        backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 22px; height: 54px; overflow-x: auto; white-space: nowrap; }
+  nav .brand { font-weight: 700; color: var(--ink); text-decoration: none; margin-right: auto; }
+  nav a.l { color: var(--muted); text-decoration: none; font-size: 15px; }
+  nav a.l:hover { color: var(--ink); }
+
+  header { padding: 56px 0 28px; }
+  header h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -.01em; }
+  header p.lede { font-size: 19px; color: var(--muted); max-width: 760px; margin: 0 0 24px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { display: inline-block; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600;
+         border: 1px solid var(--line); color: var(--ink); background: var(--bg); }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn:hover { border-color: var(--ink); }
+
+  figure { margin: 28px 0; }
+  figure img, figure video, .video-frame { border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .hero-fig img { margin: 0 auto; }
+
+  section { padding: 44px 0; border-top: 1px solid var(--line); }
+  section h2 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.01em; }
+  section h3 { font-size: 19px; margin: 30px 0 6px; }
+  section p { max-width: 780px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 26px 0 8px; }
+  .stat { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .stat .n .vs { font-size: 18px; color: var(--muted); font-weight: 600; }
+  .stat .n { font-size: 34px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .stat .t { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 22px 0; }
+  .flow .box { flex: 1 1 150px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px;
+               padding: 12px 14px; font-size: 14px; }
+  .flow .box b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .flow .box.new { background: var(--accent-soft); border-color: #b9dccd; }
+  .flow .arrow { align-self: center; color: var(--muted); font-size: 20px; }
+
+  .math { overflow-x: auto; padding: 14px 0; font-size: 19px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.hl td { background: var(--accent-soft); }
+  .tablewrap { overflow-x: auto; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .video-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
+  .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center;
+                       height: 100%; background: var(--soft); color: var(--muted); text-align: center; padding: 20px; }
+  .video-placeholder b { color: var(--ink); font-size: 20px; margin-bottom: 6px; }
+
+  ul.refs { padding-left: 20px; font-size: 15px; }
+  ul.refs li { margin-bottom: 6px; }
+  pre { background: var(--code); padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 13.5px; line-height: 1.5; }
+
+  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 14px; }
+
+  @media (max-width: 760px) {
+    .stats { grid-template-columns: 1fr; }
+    .two { grid-template-columns: 1fr; }
+    .flow .arrow { display: none; }
+    header p.lede { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">Adaptive Kalman Filter</a>
+    <a class="l" href="#results">Results</a>
+    <a class="l" href="#video">Video</a>
+    <a class="l" href="#how">How it works</a>
+    <a class="l" href="#paper">The paper</a>
+    <a class="l" href="#run">Run it</a>
+    <a class="l" href="https://github.com/kartikeya700/Adaptive_Kalman_Filter_Localisation">GitHub</a>
+  </div>
+</nav>
+
+<div class="wrap" id="top">
+  <header>
+    <h1>Adaptive Kalman Filtering for GPS + Odometry Robot Localisation</h1>
+    <p class="lede">A Kalman filter is only as good as its noise settings, Q and R. I re-implemented the adaptive filter of
+      Akhlaghi, Zhou and Huang (IEEE PES GM 2017), which estimates them online, reproduced the paper's linear test case,
+      and applied it to a simulated robot whose GPS noise jumps 36&times; in a "city". Adapting R works; the paper's
+      full method, adapting Q too, does not.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/kartikeya700/Adaptive_Kalman_Filter_Localisation">Code</a>
+      <a class="btn" href="report.pdf">Report (PDF)</a>
+      <a class="btn" href="#video">Video</a>
+      <a class="btn" href="#results">See the results</a>
+      <a class="btn" href="https://arxiv.org/abs/1702.00884">Base paper</a>
+    </div>
+  </header>
+
+  <figure class="hero-fig">
+    <img src="images/demo.gif" width="704" height="332"
+         alt="A robot drives a circle. In the city segment a standard EKF with a wrong GPS noise setting wanders, while the adaptive EKF stays on the path and its R estimate follows the true GPS noise">
+    <figcaption>Scenario S3: both filters start with the GPS noise set 10&times; too small, then the GPS noise jumps
+      36&times; in the city (shaded). The standard EKF (red) wanders; the adaptive EKF (green) learns R online (top
+      right) and stays within 0.3 m.</figcaption>
+  </figure>
+
+  <div class="stats">
+    <div class="stat"><div class="n">0.20 <span class="vs">vs</span> 0.41 m</div><div class="t">position RMSE with the GPS noise jump: adaptive EKF vs a fixed-R EKF (ideal filter: 0.17 m), 50 runs</div></div>
+    <div class="stat"><div class="n">0.053 <span class="vs">vs</span> 0.051</div><div class="t">the paper's best-case MSE on its linear test case, reproduced (100 runs vs the paper's value)</div></div>
+    <div class="stat"><div class="n">&times;36</div><div class="t">GPS noise jump tracked online by the R estimate, with no retuning</div></div>
+  </div>
+</div>
+
+<section id="results">
+  <div class="wrap">
+    <h2>Results</h2>
+    <p>Position RMSE in metres, averaged over 50 simulated runs. Q always comes from the true odometry noise; "wrong R"
+      means every non-ideal filter starts with R 10&times; too small.</p>
+
+    <div class="tablewrap">
+    <table>
+      <tr><th>Scenario</th><th class="num">Ideal (knows true R)</th><th class="num">Standard EKF (fixed R)</th><th class="num">Adaptive, R only (&alpha; = 0.95)</th><th class="num">Paper's Q + R (&alpha; = 0.3)</th></tr>
+      <tr><td>S1: correct tuning, no jump</td><td class="num">0.106</td><td class="num">0.106</td><td class="num"><b>0.108</b></td><td class="num">0.438</td></tr>
+      <tr><td>S2: wrong R, no jump</td><td class="num">0.106</td><td class="num">0.128</td><td class="num"><b>0.117</b></td><td class="num">0.529</td></tr>
+      <tr class="hl"><td>S3: wrong R + GPS jump</td><td class="num">0.172</td><td class="num">0.407</td><td class="num"><b>0.203</b></td><td class="num">1.949</td></tr>
+      <tr><td>S3, inside the city only</td><td class="num">0.243</td><td class="num">0.662</td><td class="num"><b>0.282</b></td><td class="num">3.002</td></tr>
+    </table>
+    </div>
+    <p>Adapting R costs almost nothing when the tuning is already right, and recovers most of the loss when it is not.
+      The paper's full method is the worst filter in every scenario, even when it starts from the correct values.</p>
+
+    <figure>
+      <img src="images/s3_error_vs_time.png" width="1650" height="675"
+           alt="RMS position error over time for four filters in scenario S3">
+      <figcaption>S3, RMS error over time across 50 runs (log scale, city shaded). The paper's Q + R filter (purple)
+        diverges on 3 of the 50 runs after the city, which makes its curve climb after 72 s.</figcaption>
+    </figure>
+
+    <h3>Why the paper's full method fails here</h3>
+    <p>The robot's odometry is precise, so the true Q is tiny: about 2.5 &times; 10<sup>&minus;5</sup> m&sup2; per step,
+      10<sup>4</sup> times smaller than R. Each Q update <code>K d d&#7488; K&#7488;</code> carries GPS noise through the
+      gain and is far larger than that. The Q estimate runs thousands of times too high, the filter trusts GPS more, R
+      collapses to compensate, and the estimate ends up following GPS. In the paper's linear case Q was only 10&times;
+      smaller than R, so the same estimator noise did little harm.</p>
+    <figure>
+      <img src="images/paper_qr_failure.png" width="1500" height="975"
+           alt="The paper's method on the robot: Q estimate about ten thousand times too high, R estimate below the true GPS variance">
+      <figcaption>The paper's method on the robot (one run): Q (top) runs about 10<sup>4</sup>&times; too high; R
+        (bottom) falls below the true GPS variance.</figcaption>
+    </figure>
+
+    <h3>Adapting R only</h3>
+    <figure>
+      <img src="images/adaptive_r_only.png" width="2100" height="1125"
+           alt="R-only adaptive EKF: paths, position error, and the R estimate following the true GPS variance">
+      <figcaption>Started with R 10&times; too small (one run). The R estimate with &alpha; = 0.95 (green, bottom
+        right) climbs to the city's 9 m&sup2; and back; with the paper's &alpha; = 0.3 (orange) it is as noisy as R
+        itself.</figcaption>
+    </figure>
+
+    <h3>The forgetting factor is a first-order IIR filter</h3>
+    <p>Each covariance update is an exponential moving average with a pole at z = &alpha;. Its theory predicts both
+      how fast the R estimate reacts (ln 0.1 / ln &alpha; steps to reach 90%) and how noisy it is
+      (&radic;2 &middot; &radic;((1&minus;&alpha;)/(1+&alpha;)) relative to its mean). The noise matches at every
+      &alpha; within 0.04; the reaction time matches for &alpha; &ge; 0.9.</p>
+    <figure>
+      <img src="images/alpha_study.png" width="2250" height="675"
+           alt="RMSE, reaction time and R-estimate noise against alpha, with EMA theory">
+      <figcaption>S3, R only, 50 runs. Accuracy is best at &alpha; = 0.95 (anything from 0.9 to 0.99 is within
+        6 mm); the paper's 0.3 is about twice as bad.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="video">
+  <div class="wrap">
+    <h2>Video</h2>
+    <p>A short walkthrough: the problem, the method, the demo, and the results.</p>
+    <!-- VIDEO: when the video is on YouTube, delete the placeholder div below and uncomment the iframe,
+         replacing VIDEO_ID with the part after "v=" in the YouTube link (see SETUP.md, step 6). -->
+    <div class="video-frame">
+      <!-- <iframe src="https://www.youtube-nocookie.com/embed/VIDEO_ID" title="Adaptive Kalman filter: video walkthrough"
+           allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe> -->
+      <div class="video-placeholder"><b>Video coming soon</b>A walkthrough of about 3 minutes will appear here.</div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+
+    <h3>The adaptive filter</h3>
+    <p>A Kalman filter predicts with a motion model, then corrects with a measurement, weighting the two by the process
+      noise Q and the measurement noise R. After each correction the paper re-estimates both from the filter's own
+      errors: R from the residual &epsilon; (measurement minus the <em>corrected</em> estimate), Q from the innovation
+      d (measurement minus the <em>prediction</em>), each smoothed with a forgetting factor &alpha;.</p>
+
+    <div class="flow">
+      <div class="box"><b>1. Predict</b>move the estimate with odometry; uncertainty grows by Q</div>
+      <div class="arrow">&rarr;</div>
+      <div class="box"><b>2. Innovation</b>d = GPS &minus; prediction</div>
+      <div class="arrow">&rarr;</div>
+      <div class="box"><b>3. Correct</b>gain K = P&#8315;H&#7488;S&#8315;&sup1;, estimate += K d</div>
+      <div class="arrow">&rarr;</div>
+      <div class="box new"><b>4. Adapt</b>R from the residual &epsilon;; (paper: also Q from K d)</div>
+    </div>
+
+    <div class="math">
+      <math display="block">
+        <msub><mi>R</mi><mi>k</mi></msub><mo>=</mo><mi>&alpha;</mi><msub><mi>R</mi><mrow><mi>k</mi><mo>&minus;</mo><mn>1</mn></mrow></msub>
+        <mo>+</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>&alpha;</mi><mo>)</mo>
+        <mo>(</mo><msub><mi>&epsilon;</mi><mi>k</mi></msub><msubsup><mi>&epsilon;</mi><mi>k</mi><mi>T</mi></msubsup>
+        <mo>+</mo><mi>H</mi><msubsup><mi>P</mi><mi>k</mi><mo>+</mo></msubsup><msup><mi>H</mi><mi>T</mi></msup><mo>)</mo>
+        <mo>,</mo><mspace width="1.2em"/>
+        <msub><mi>Q</mi><mi>k</mi></msub><mo>=</mo><mi>&alpha;</mi><msub><mi>Q</mi><mrow><mi>k</mi><mo>&minus;</mo><mn>1</mn></mrow></msub>
+        <mo>+</mo><mo>(</mo><mn>1</mn><mo>&minus;</mo><mi>&alpha;</mi><mo>)</mo>
+        <msub><mi>K</mi><mi>k</mi></msub><msub><mi>d</mi><mi>k</mi></msub><msubsup><mi>d</mi><mi>k</mi><mi>T</mi></msubsup><msubsup><mi>K</mi><mi>k</mi><mi>T</mi></msubsup>
+      </math>
+    </div>
+
+    <h3>The robot</h3>
+    <div class="two">
+      <div>
+        <p>State [x, y, &theta;], odometry input [v, &omega;], &Delta;t = 0.1 s. The motion model uses cos &theta; and
+          sin &theta;, so the filter is an Extended Kalman Filter (EKF) with the Jacobian F checked against numerical
+          derivatives.</p>
+        <p>The robot drives a 10 m circle at 1 m/s for 90 s. Odometry noise: 0.05 m/s and 0.02 rad/s. GPS noise:
+          0.5 m per axis, rising to 3 m for 30 s &le; t &lt; 60 s, so the true R jumps from 0.25 to 9 m&sup2;.</p>
+        <p>An EKF given the true noise is consistent: its normalised innovation squared averages 2.02 against an
+          expected 2, and its normalised innovation is white.</p>
+      </div>
+      <figure style="margin:0">
+        <img src="images/simulator.png" width="1950" height="825" alt="True circular path and GPS readings, spread much wider in the city segment">
+        <figcaption>GPS readings spread out 6&times; inside the city.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="paper">
+  <div class="wrap">
+    <h2>Recreating the paper</h2>
+    <p>The paper's linear test case: a vehicle with state [position, velocity], position measured, q&#8320; = 0.01,
+      r&#8320; = 0.1, 100 steps. The filter's Q and R are scaled by 0.01 to 100; each cell here is the mean of 100
+      seeded runs.</p>
+    <div class="tablewrap">
+    <table>
+      <tr><th></th><th class="num">This project</th><th class="num">Paper</th></tr>
+      <tr><td>Plain KF, correct Q/R ratio (Table I diagonal)</td><td class="num">0.053</td><td class="num">0.051</td></tr>
+      <tr><td>Plain KF, Q too large</td><td class="num">&rarr; r&#8320; = 0.1</td><td class="num">same</td></tr>
+      <tr><td>Plain KF, Q too small (e.g. 0.01Q, 1R)</td><td class="num">0.455</td><td class="num">3.54</td></tr>
+      <tr><td>Adaptive KF, correct ratio (Table II diagonal)</td><td class="num">&asymp; 0.08</td><td class="num">0.072&ndash;0.076</td></tr>
+      <tr><td>Adaptive KF, worst starting point</td><td class="num">0.092</td><td class="num">0.17</td></tr>
+    </table>
+    </div>
+    <p>The Q-too-small cells are lower than the paper's by 2&ndash;10&times;, beyond run-to-run spread; the paper does
+      not say enough about its simulation to find the cause, so the discrepancy is reported, not tuned away.</p>
+
+    <h3>Two corrections to the printed method</h3>
+    <div class="two">
+      <div>
+        <p><b>P&#8314;, not P&#8315;, in the R update.</b> The derivation gives the updated covariance. With the printed
+          P&#8315; the R estimate settles at 0.356 instead of the true 0.1, and with Q adapting too, every cell of Table
+          II diverges.</p>
+        <p><b>A nonzero initial covariance.</b> With P&#8320; = 0 and a small starting Q the gain starts at zero, the Q
+          update (proportional to K&sup2;) shrinks Q further, and the adaptation freezes.</p>
+      </div>
+      <figure style="margin:0">
+        <img src="images/table1_qr_ratio.png" width="1050" height="600" alt="Plain KF error against the Q/R ratio">
+        <figcaption>Plain KF: only the Q/R ratio matters; the error is lowest at the true ratio.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <h2>Run it</h2>
+    <div class="two">
+      <div>
+<pre>git clone https://github.com/kartikeya700/Adaptive_Kalman_Filter_Localisation
+cd Adaptive_Kalman_Filter_Localisation
+pip install -r requirements.txt
+python run_all.py            # everything, about 1 min
+python run_all.py --quick    # main tables, about 20 s</pre>
+      </div>
+      <div>
+        <p>Python 3.9+ with NumPy and Matplotlib; no other dependencies. Every run is seeded, so the tables come out
+          identical on any machine. Each folder's README lists what every script does and writes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <h2>Limitations</h2>
+    <ul>
+      <li>Simulation only: white Gaussian noise with known statistics; no real robot or GPS receiver.</li>
+      <li>R-only adaptation cannot correct a wrong odometry noise (Q).</li>
+      <li>Why the paper's Q + R adaptation fails is a diagnosis from the numbers, not a proof.</li>
+      <li>The Table I discrepancy is unexplained. Nothing in the filter itself is new.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <h2>About</h2>
+    <p><b><a href="https://github.com/kartikeya700">Kartikeya Mittal</a></b>, B.E. Electronics and Communication
+      Engineering, BITS Pilani. A Digital Signal Processing Lab project.</p>
+
+    <h3>References</h3>
+    <ul class="refs">
+      <li>S. Akhlaghi, N. Zhou and Z. Huang, "Adaptive Adjustment of Noise Covariance in Kalman Filter for Dynamic State
+        Estimation," <i>IEEE PES General Meeting</i>, 2017. <a href="https://arxiv.org/abs/1702.00884">arXiv:1702.00884</a>
+        (base paper)</li>
+      <li>R. K. Mehra, "On the Identification of Variances and Adaptive Kalman Filtering," <i>IEEE Trans. Automatic
+        Control</i>, vol. 15, no. 2, 1970.</li>
+      <li>A. H. Mohamed and K. P. Schwarz, "Adaptive Kalman Filtering for INS/GPS," <i>Journal of Geodesy</i>, vol. 73,
+        1999.</li>
+      <li>Y. Bar-Shalom, X. R. Li and T. Kirubarajan, <i>Estimation with Applications to Tracking and Navigation</i>,
+        Wiley, 2001.</li>
+      <li>R. Labbe, <a href="https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python"><i>Kalman and Bayesian
+        Filters in Python</i></a>, 2020.</li>
+    </ul>
+    <p>The full list is in the <a href="report.pdf">report</a>. If you use this work, cite it with
+      <a href="https://github.com/kartikeya700/Adaptive_Kalman_Filter_Localisation/blob/main/CITATION.cff">CITATION.cff</a>,
+      and cite the base paper.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">MIT License. Source and every result:
+    <a href="https://github.com/kartikeya700/Adaptive_Kalman_Filter_Localisation">github.com/kartikeya700/Adaptive_Kalman_Filter_Localisation</a></div>
+</footer>
+
+</body>
+</html>

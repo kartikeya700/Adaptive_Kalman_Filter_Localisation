@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below, and cite the base paper (Akhlaghi, Zhou & Huang, IEEE PES GM 2017)."
+title: "Adaptive Kalman filtering for GPS-odometry robot localisation: recreating online noise-covariance estimation"
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/kartikeya700/Adaptive_Kalman_Filter_Localisation"
+url: "https://kartikeya700.github.io/Adaptive_Kalman_Filter_Localisation/"
+authors:
+  - family-names: Mittal
+    given-names: Kartikeya
+keywords:
+  - Kalman filter
+  - adaptive filtering
+  - extended Kalman filter
+  - noise covariance estimation
+  - robot localisation
+  - sensor fusion
+references:
+  - type: conference-paper
+    title: "Adaptive Adjustment of Noise Covariance in Kalman Filter for Dynamic State Estimation"
+    authors:
+      - family-names: Akhlaghi
+        given-names: Shahrokh
+      - family-names: Zhou
+        given-names: Ning
+      - family-names: Huang
+        given-names: Zhenyu
+    conference:
+      name: "IEEE Power & Energy Society General Meeting"
+    year: 2017
+    doi: "10.1109/PESGM.2017.8273755"

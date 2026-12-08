@@ -1,272 +1,244 @@
-# Adaptive Kalman Filtering for Robot Localisation
+# Adaptive Kalman Filtering for GPS + Odometry Robot Localisation
 
-DSP Lab course project, BITS Pilani · Kartikeya Mittal (solo)
+A Python re-implementation of the adaptive Kalman filter of Akhlaghi, Zhou and Huang ([IEEE PES GM 2017](https://arxiv.org/abs/1702.00884)),
+which estimates the noise covariances Q and R online instead of tuning them by hand. The paper's linear test case is
+reproduced first, then the method is applied to a simulated mobile robot that fuses noisy GPS with wheel odometry and
+drives through a "city" where the GPS noise jumps 36×.
 
-**One line:** re-implement the adaptive Extended Kalman Filter from Akhlaghi et al. (2017), first on the paper's own small test case, then apply it to a simulated mobile robot that fuses noisy GPS with wheel odometry.
+**Project site:** [kartikeya700.github.io/Adaptive_Kalman_Filter_Localisation](https://kartikeya700.github.io/Adaptive_Kalman_Filter_Localisation/) ·
+**Report:** [docs/report.pdf](docs/report.pdf)
 
-> **Start here.** This README tells you *what* we're doing and *why*. [`WORKPLAN.md`](WORKPLAN.md) tells you *what to do today*, from the first setup to submission. Those two files are all you need.
+<p align="center">
+  <img src="results/robot/demo.gif" alt="A robot drives a circle; a standard EKF with a wrong GPS noise setting wanders in the city segment while the adaptive EKF stays on the path and its R estimate follows the true GPS noise" width="760"><br>
+  <em>Scenario S3: both filters start with the GPS noise set 10× too small, then the GPS noise jumps 36× in the city.
+  The standard EKF (red) wanders; the adaptive EKF (green) learns R online and stays within 0.3 m.</em>
+</p>
 
-**Status:** All experiments done (Days 1–12). **Main finding:** the paper's full method (adapt Q and R, α = 0.3) fails on the robot in every scenario. Adapting R only, with a longer memory (α = 0.95), gets close to the ideal filter: in the GPS-jump scenario 0.203 m vs 0.172 m ideal and 0.407 m for a fixed-R EKF. Next: the report (Day 13). Details in §8.
+## Video
 
----
+<!-- VIDEO: once the walkthrough is uploaded, replace the line below with
+[![Video walkthrough](docs/images/demo_poster.png)](https://youtu.be/YOUR_VIDEO_ID)
+(see SETUP.md, step 6) -->
+🎬 A short video walkthrough (≈ 3 min) is coming soon.
 
-## 1. The problem
+## Highlights
 
-A robot estimates its position from two imperfect sensors:
+- **Paper reproduced.** The plain KF matches the paper's best-case error (MSE 0.053 vs 0.051 over 100 runs, Table I
+  diagonal), and the adaptive KF reproduces the paper's Table II conclusion: slightly worse than a perfectly tuned filter,
+  far better than a badly tuned one (worst case 0.092 vs 14.6).
+- **Two corrections to the printed method, both found by test.** The R update needs the *updated* covariance P⁺, not
+  the printed P⁻ (with P⁻, R settles 3.5× too high and Table II diverges), and a zero initial covariance can freeze the
+  Q adaptation.
+- **Negative result on the robot.** The paper's full method (adapt Q and R, α = 0.3) fails in every scenario: the Q
+  estimate settles thousands of times too high, R collapses, and the filter just follows GPS.
+- **What works: adapt R only, with a longer memory.** With α = 0.95 the adaptive EKF gets **0.203 m** RMSE in the
+  GPS-jump scenario, vs **0.407 m** for a fixed-R EKF and **0.172 m** for an ideal filter that knows the true noise.
+- **The forgetting factor behaves like the first-order IIR filter it is.** The noise of the R estimate follows the EMA
+  formula at every α tested, and the reaction time follows it for α ≥ 0.9.
 
-| Sensor | Gives | Weakness |
+## Results
+
+All robot numbers are position RMSE in metres, averaged over 50 simulated runs; everything is in [`results/`](results).
+
+### Main result (robot, [`results/robot/rmse_table.md`](results/robot/rmse_table.md))
+
+Q always comes from the true odometry noise; "wrong R" means every non-ideal filter starts with R = 0.025 m², 10× too
+small.
+
+| Scenario | Ideal (knows true R) | Standard EKF (fixed R) | **Adaptive, R only (α = 0.95)** | Paper's Q + R (α = 0.3) |
+|---|---|---|---|---|
+| S1: correct tuning, no jump | 0.106 | 0.106 | **0.108** | 0.438 |
+| S2: wrong R, no jump | 0.106 | 0.128 | **0.117** | 0.529 |
+| S3: wrong R + GPS jump | 0.172 | 0.407 | **0.203** | 1.949 |
+
+Inside the city (S3): ideal 0.243, standard 0.662, **adaptive 0.282**, Q + R 3.002 m. Adapting R costs almost nothing
+when the tuning is already right (S1) and recovers most of the loss when it is not (S3).
+
+<p align="center">
+  <img src="results/robot/s3_error_vs_time.png" alt="RMS position error over time for four filters in scenario S3" width="860"><br>
+  <em>S3, RMS error over time (50 runs). The paper's Q + R filter (purple) diverges on 3 of the 50 runs after the city,
+  which is what makes its curve climb after 72 s; its median run ends near 0.36 m (both counted in
+  <code>rmse_table.md</code>).</em>
+</p>
+
+### Recreating the paper (linear case)
+
+| | Ours (100 runs) | Paper |
 |---|---|---|
-| Wheel odometry | speed `v`, turn rate `ω` | small errors pile up → slow drift |
-| GPS (Global Positioning System) | position `(x, y)` | jumpy noise; gets much worse near buildings |
+| Plain KF, correct Q/R ratio (Table I diagonal) | 0.053 in every cell | 0.051 |
+| Plain KF, Q too large (Table I upper triangle) | approaches r₀ = 0.1 | same |
+| Plain KF, Q too small (Table I lower triangle) | same trend, 2–10× lower (e.g. 0.455) | e.g. 3.54 |
+| Adaptive KF, correct ratio (Table II diagonal) | ≈ 0.08 | 0.072–0.076 |
+| Adaptive KF, worst starting point | 0.092 | 0.17 |
 
-A Kalman filter blends the two. To do that well it must know **how noisy each one is**: the process noise covariance **Q** (how much to distrust the motion model + odometry) and the measurement noise covariance **R** (how much to distrust GPS).
+The Q-too-small cells of Table I are a real discrepancy: the paper's values lie above the largest value seen in 300
+runs, and the paper does not give enough detail to find the cause, so it is reported, not tuned away. Full grids:
+[`table1.md`](results/paper_recreation/table1.md), [`table2.md`](results/paper_recreation/table2.md).
 
-If Q or R is wrong, or changes mid-run (e.g. GPS noise jumps when the robot enters a "city"), a normal Kalman filter's estimate degrades. **The base paper's fix:** estimate Q and R online from the filter's own errors.
+<p align="center">
+  <img src="results/paper_recreation/table1_qr_ratio.png" alt="Plain KF error against the Q/R ratio, lowest at the true ratio" width="560"><br>
+  <em>Plain KF: only the Q/R ratio matters, and the error is lowest at the true ratio.</em>
+</p>
 
-## 2. What we are building
+### Why the paper's full method fails on the robot, and R-only works
+
+<p align="center">
+  <img src="results/robot/adaptive_r_only.png" alt="R-only adaptive EKF: paths, position error and R estimate tracking the true GPS variance" width="860"><br>
+  <em>R-only adaptation (seed 1): the R estimate (bottom right) climbs to the city's variance of 9 m² within about 4 s
+  and drops back after it. With the paper's α = 0.3 (orange) it is as noisy as R itself.</em>
+</p>
+
+The robot's odometry is precise, so the true Q is tiny (about 2.5 × 10⁻⁵ m² per step, 10⁴ times smaller than R). Each
+step's Q update `K d dᵀ Kᵀ` is far noisier than that, so the Q estimate runs away upward, the filter starts trusting GPS
+too much, R collapses to compensate, and the estimate follows GPS. In the paper's linear case Q was only 10× smaller
+than R, so the same noise did little harm. Plot: [`paper_qr_failure.png`](results/robot/paper_qr_failure.png).
+
+### Forgetting factor α ([`results/robot/alpha_study.png`](results/robot/alpha_study.png))
+
+<p align="center">
+  <img src="results/robot/alpha_study.png" alt="RMSE, reaction time and R-estimate noise against alpha, with EMA theory" width="900"><br>
+  <em>S3, R-only, 50 runs. Accuracy is best at α = 0.95 (anything from 0.9 to 0.99 is within 6 mm). The R estimate's
+  noise matches the EMA formula at every α; its reaction time matches for α ≥ 0.9.</em>
+</p>
+
+| α | 0.1 | 0.3 (paper) | 0.5 | 0.7 | 0.9 | **0.95** | 0.99 |
+|---|---|---|---|---|---|---|---|
+| RMSE (m) | 0.846 | 0.435 | 0.299 | 0.237 | 0.208 | **0.203** | 0.209 |
+| Steps to reach 90% of the new R (theory ln 0.1 / ln α) | 3.4 (1.0) | 4.3 (1.9) | 5.1 (3.3) | 8.3 (6.5) | 20.5 (21.9) | 41.5 (44.9) | 194 (229) |
+| R-estimate noise, std/mean (theory) | 1.25 (1.28) | 1.01 (1.04) | 0.79 (0.82) | 0.57 (0.59) | 0.29 (0.32) | 0.19 (0.23) | 0.08 (0.10) |
+
+### Sanity checks on the EKF
+
+The ideal EKF is consistent: its normalised innovation squared (NIS) averages 2.02 on a typical run against an
+expected 2, and its normalised innovation is white. With R wrong in the city, NIS jumps to about 72 at once, while the whiteness test
+barely notices, so NIS is the sharper check here ([`whiteness_nis.png`](results/robot/whiteness_nis.png)).
+
+## How it works
+
+### The adaptive filter (paper Sec. III)
+
+A Kalman filter blends a motion model with measurements, weighting each by how noisy it is: the process noise
+covariance **Q** and the measurement noise covariance **R**. After each standard predict/update step, the paper updates
+both from the filter's own errors, using the innovation $d_k = z_k - H\hat{x}_k^-$ and the residual
+$\varepsilon_k = z_k - H\hat{x}_k^+$:
+
+$$
+R_k = \alpha R_{k-1} + (1-\alpha)\left(\varepsilon_k\varepsilon_k^T + H P_k^{+} H^T\right),\qquad
+Q_k = \alpha Q_{k-1} + (1-\alpha)\,K_k d_k d_k^T K_k^T
+$$
+
+Each update is an exponential moving average: a first-order IIR low-pass filter with a pole at $z = \alpha$ and a
+time constant of about $1/(1-\alpha)$ steps. Larger α gives a smoother, slower estimate.
 
 ```mermaid
 flowchart LR
-    A[Simulator<br/>true robot path] --> B[Noisy odometry<br/>v, ω]
-    A --> C[Noisy GPS<br/>x, y]
-    B --> D[Filter]
-    C --> D
-    D --> E[Estimated path]
-    A --> F[Compare: RMSE]
-    E --> F
+    P["Predict<br/>x⁻ = f(x⁺, u), P⁻ = F P⁺ Fᵀ + Q"] --> D["Innovation<br/>d = z − H x⁻"]
+    D --> U["Update<br/>K = P⁻Hᵀ S⁻¹, x⁺ = x⁻ + K d"]
+    U --> E["Residual<br/>ε = z − H x⁺"]
+    E --> R["Adapt R<br/>(EMA of εεᵀ + H P⁺ Hᵀ)"]
+    D --> Q["Adapt Q<br/>(EMA of K d dᵀ Kᵀ)"]
+    R --> P
+    Q --> P
 ```
 
-Four filters, compared on the same simulated runs:
+### The robot
 
-1. **Ideal EKF:** Q and R set to the true values (best case, the reference).
-2. **Mistuned EKF:** Q and R set wrong (what happens in practice).
-3. **Adaptive EKF, R only (main):** starts with a wrong R and corrects it itself; Q comes from the assumed odometry noise. α = 0.95.
-4. **Paper's full AEKF:** adapts both Q and R with the paper's α = 0.3. Kept to show that it fails on this system (Day 10).
-
-Scenarios: correct tuning, wrong tuning, and **GPS noise that jumps mid-run** (our addition; the paper doesn't test this).
-
-**Deliverables:** Python code · comparison plots and an RMSE table · a demo video (< 3 min) · a short report.
-
-**What is new vs the paper (be honest about this in the viva):** nothing new in the method. The paper applies it to a power-system generator; we apply it to robot localisation, add a time-varying noise scenario, and study how the forgetting factor α trades reaction speed for smoothness. We also report a negative result: the paper's full Q + R method fails on our robot, and only R-only adaptation with a much longer memory works. It's an implementation-and-application project, not new research.
-
-## 3. The method on one page
-
-**Acronyms:** KF = Kalman Filter · EKF = Extended Kalman Filter (KF for nonlinear systems, using Jacobians) · AEKF = Adaptive EKF · RMSE = Root-Mean-Square Error · IIR = Infinite Impulse Response · EMA = Exponential Moving Average.
-
-### Robot model (our application)
-
-State $\mathbf{x} = [p_x,\ p_y,\ \theta]^T$ (position and heading). Control $\mathbf{u} = [v,\ \omega]^T$ from odometry. Time step $\Delta t$.
+State $\mathbf{x} = [p_x,\ p_y,\ \theta]^T$, odometry input $\mathbf{u} = [v,\ \omega]^T$, $\Delta t = 0.1$ s:
 
 $$
 \begin{aligned}
-p_{x,k} &= p_{x,k-1} + v\,\Delta t \cos\theta_{k-1}\\
-p_{y,k} &= p_{y,k-1} + v\,\Delta t \sin\theta_{k-1}\\
+p_{x,k} &= p_{x,k-1} + v\,\Delta t\cos\theta_{k-1}\\
+p_{y,k} &= p_{y,k-1} + v\,\Delta t\sin\theta_{k-1}\\
 \theta_k &= \theta_{k-1} + \omega\,\Delta t
 \end{aligned}
 \qquad
-F_k = \begin{bmatrix}1 & 0 & -v\Delta t\sin\theta\\ 0 & 1 & v\Delta t\cos\theta\\ 0 & 0 & 1\end{bmatrix}
+F_k = \begin{bmatrix}1 & 0 & -v\Delta t\sin\theta\\ 0 & 1 & v\Delta t\cos\theta\\ 0 & 0 & 1\end{bmatrix},\qquad
+H = \begin{bmatrix}1&0&0\\0&1&0\end{bmatrix}
 $$
 
-GPS measures position only: $\mathbf{z}_k = [p_x,\ p_y]^T + \text{noise}$, so $H = \begin{bmatrix}1&0&0\\0&1&0\end{bmatrix}$. The motion model is nonlinear (the $\cos$, $\sin$), which is why we need the *Extended* KF.
+The model is nonlinear, so the filter is an Extended Kalman Filter (EKF). The robot drives a 10 m circle at 1 m/s for
+90 s; odometry noise is σ_v = 0.05 m/s and σ_ω = 0.02 rad/s, so the true process noise is $Q_k = G M G^T$ with
+$M = \mathrm{diag}(\sigma_v^2, \sigma_\omega^2)$ and $G = \partial f / \partial u$. GPS noise is 0.5 m per axis, and 3 m
+for 30 s ≤ t < 60 s.
 
-**Where the process noise comes from:** in our simulator the robot moves with the exact $v$ and $\omega$; only the odometry *readings* are noisy, with covariance $M = \text{diag}(\sigma_v^2, \sigma_\omega^2)$. That noise enters the state through the inputs, so the true process noise is
+<p align="center">
+  <img src="results/robot/simulator.png" alt="True circular path with GPS readings, spread much wider in the city segment" width="760"><br>
+  <em>The simulated run: GPS readings spread out 6× inside the city segment.</em>
+</p>
 
-$$
-Q_k = G M G^T, \qquad G = \begin{bmatrix}\Delta t\cos\theta & 0\\ \Delta t\sin\theta & 0\\ 0 & \Delta t\end{bmatrix}
-$$
+### Differences from the printed paper
 
-$Q_k$ depends on the heading, so it rotates as the robot turns. The ideal and mistuned EKFs build $Q_k$ from an assumed $M$; the adaptive EKF estimates the 3×3 $Q$ directly.
+| | Paper (as printed) | Here | Why |
+|---|---|---|---|
+| R update | $H P_k^- H^T$ | $H P_k^+ H^T$ | Follows from $E[\varepsilon\varepsilon^T] = R - HP^+H^T$; with P⁻, R settles 3.5× too high and Table II diverges |
+| Initial covariance (Table II) | $P_0 = 0$ | $P_0 = I$ | With $P_0 = 0$ and a small starting Q the gain starts at 0, the Q update (∝ K²) shrinks Q further, and adaptation freezes |
+| Robot: what is adapted | Q and R | R only (main) | Q + R fails on this robot (see above); kept as a comparison |
+| Robot: α | 0.3 | 0.95 | Chosen from the α study |
 
-### EKF loop (paper Sec. III-A)
+## Repository layout
 
-| Step | Equation | Meaning |
-|---|---|---|
-| Predict state | $\hat{x}_k^- = f(\hat{x}_{k-1}^+, u_{k-1})$ | move the estimate using odometry |
-| Predict covariance | $P_k^- = F P_{k-1}^+ F^T + Q_{k-1}$ | uncertainty grows |
-| Innovation | $d_k = z_k - H\hat{x}_k^-$ | GPS minus prediction |
-| Innovation covariance | $S_k = H P_k^- H^T + R_k$ | how big $d_k$ *should* be |
-| Gain | $K_k = P_k^- H^T S_k^{-1}$ | how much to trust GPS |
-| Update state | $\hat{x}_k^+ = \hat{x}_k^- + K_k d_k$ | correct the estimate |
-| Update covariance | $P_k^+ = (I - K_k H) P_k^-$ | uncertainty shrinks |
-
-The whole idea in words: **new estimate = prediction + gain × (measurement − prediction).**
-
-### The adaptive part (paper Eqs. 8–15)
-
-After the update, compute the **residual** $\varepsilon_k = z_k - H\hat{x}_k^+$, then:
-
-$$
-R_k = \alpha R_{k-1} + (1-\alpha)\left(\varepsilon_k\varepsilon_k^T + H P_k^{+} H^T\right)
-$$
-
-$$
-Q_k = \alpha Q_{k-1} + (1-\alpha)\left(K_k\, d_k d_k^T K_k^T\right)
-$$
-
-- The paper uses **α = 0.3** throughout. α multiplies the *old* value (confirmed from the paper's Sec. III): larger α → smoother but slower to react.
-- **P⁺ vs P⁻ (settled on Day 5):** the printed paper uses $HP_k^-H^T$ in the R update; the derivation ($E[\varepsilon\varepsilon^T] = R - HP^+H^T$) gives $P_k^+$. Tested: with $P^+$ the R estimate settles at the true R; with $P^-$ it settles ≈ 3.5× too high, and when Q adapts as well the filter diverges. **This project uses $P^+$.**
-- **Terminology:** innovation $d_k$ uses the prediction $\hat{x}^-$; residual $\varepsilon_k$ uses the updated $\hat{x}^+$. (Labbe's book calls $d_k$ the "residual"; don't mix them up.)
-- ⚠️ **Known limitation:** adapting **both** Q and R lets the filter "trade" one against the other. On the linear case (Day 5) this was mild: R settled ≈ 2× too high but the estimate stayed good. **On the robot (Day 10) it breaks the filter:** the true Q is tiny (precise odometry), far smaller than the noise in each step's $Kdd^TK^T$, so the Q estimate runs thousands of times too high, R collapses, and the filter just follows GPS. That's why the main adaptive filter here adapts R only.
-
-```mermaid
-flowchart TD
-    P[Predict with Q] --> I[Innovation d = z − Hx⁻]
-    I --> U[Update state with gain K]
-    U --> Res[Residual ε = z − Hx⁺]
-    Res --> AR[Update R from ε]
-    I --> AQ[Update Q from K·d]
-    AQ --> P
-    AR --> I
+```
+paper_recreation/   the base paper's linear case: KF, adaptive KF, Tables I and II
+robot/              the robot: simulator, EKF and adaptive EKF, every robot study, the demo animation
+results/            every table and figure, by topic (results/README.md)
+docs/               the project site (GitHub Pages) and the report
+run_all.py          regenerates everything in results/ (≈ 1 min)
 ```
 
-### Where the DSP is (viva answers)
+Each code folder has its own README listing what every script does and writes.
 
-- **Discrete-time system:** the motion is sampled every $\Delta t$ → a difference equation; the filter runs sample by sample.
-- **Optimal digital filter:** the KF is the minimum-mean-square-error estimator, the recursive, time-varying extension of the Wiener filter. In steady state it reduces to a fixed **IIR filter**.
-- **Innovation statistics:** a correctly tuned filter's innovation $d_k$ is **white noise** (flat autocorrelation). The adaptive method uses this sequence's statistics.
-- **The forgetting factor is a first-order IIR filter:** $R_k = \alpha R_{k-1} + (1-\alpha)x_k$ is an EMA with a single pole at $z = \alpha$.
+## Getting started
 
-## 4. Papers
-
-None of these carry an open licence that allows re-distribution, so they're **linked, not committed**. Read them at the links (BITS library access works for IEEE/Springer).
-
-| # | Paper | Why | Read |
-|---|---|---|---|
-| **Base** | S. Akhlaghi, N. Zhou, Z. Huang, "Adaptive Adjustment of Noise Covariance in Kalman Filter for Dynamic State Estimation," *IEEE PES General Meeting 2017*, Chicago, pp. 1–5. DOI: [10.1109/PESGM.2017.8273755](https://doi.org/10.1109/PESGM.2017.8273755) | The method we implement | **Free:** [arXiv:1702.00884](https://arxiv.org/abs/1702.00884) |
-| Ref 1 | A. H. Mohamed, K. P. Schwarz, "Adaptive Kalman filtering for INS/GPS," *Journal of Geodesy*, 1999 | Paper's ref [12]; the Q-adaptation idea, and it's a GPS application (closest to ours) | [Google Scholar](https://scholar.google.com/scholar?q=Mohamed+Schwarz+Adaptive+Kalman+filtering+for+INS%2FGPS+1999) |
-| Ref 2 | R. K. Mehra, "Approaches to adaptive filtering," *IEEE Trans. Automatic Control*, 1972 | Paper's ref [14]; the classic background on adapting Q and R | [Google Scholar](https://scholar.google.com/scholar?q=Mehra+Approaches+to+adaptive+filtering+1972) |
-
-You only *need* the base paper. Skim Ref 1's introduction if you want a line in the report on prior GPS work.
-
-## 5. Learning resources (free)
-
-| Resource | Use it for | When |
-|---|---|---|
-| R. Labbe, [*Kalman and Bayesian Filters in Python*](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python) (free online book, runs in the browser) | Best intuition-first intro. Read **Ch. 4 (1-D filter), Ch. 6 (multivariate KF), Ch. 11 (EKF)**. Skip the rest. | Days 2, 6 |
-| G. Welch, G. Bishop, [*An Introduction to the Kalman Filter*](https://www.cs.unc.edu/~welch/media/pdf/kalman_intro.pdf) (UNC tech report) | 16-page compact reference for the KF and EKF equations | Days 2, 8 |
-| [NumPy: the absolute basics](https://numpy.org/doc/stable/user/absolute_beginners.html) | Arrays, `@` for matrix multiply, `np.linalg.inv` | Day 1 |
-| [Matplotlib quick start](https://matplotlib.org/stable/users/explain/quick_start.html) | Line plots, subplots, saving figures | Day 1 |
-
-## 6. Setup
-
-You know basic Python; that's enough. You need only **NumPy** (matrices) and **Matplotlib** (plots).
+Python ≥ 3.9 with NumPy and Matplotlib:
 
 ```bash
-git clone https://github.com/kartikeya700/Digital-Signal-Processing-Lab-Project.git
-cd Digital-Signal-Processing-Lab-Project
+git clone https://github.com/kartikeya700/Adaptive_Kalman_Filter_Localisation.git
+cd Adaptive_Kalman_Filter_Localisation
 pip install -r requirements.txt
+
+python run_all.py            # every table and figure (≈ 1 min)
+python run_all.py --quick    # only Tables I and II and the main robot table (≈ 20 s)
 ```
 
-No install possible? Use [Google Colab](https://colab.research.google.com/); NumPy and Matplotlib are preinstalled.
+Or run a single study from the repo root, e.g. `python robot/main_experiments.py` or `python paper_recreation/table1.py`.
+Everything is seeded (`multivariate_normal(..., method="cholesky")`), so the tables come out identical on any machine.
 
-## 7. Repo layout
+## Conventions
 
-```
-README.md          ← this file: what & why
-WORKPLAN.md        ← day-by-day tasks with checkboxes, start to submission
-requirements.txt
-src/               ← your code
-  linear_kf.py       ← plain (and later adaptive) KF, paper's linear case (Days 3, 5)
-  table1.py          ← paper's Table I: plain KF with Q and R scaled (Day 4)
-  table2.py          ← paper's Table II: adaptive KF from scaled starting Q and R (Day 5)
-  day5_checks.py     ← adaptive vs plain from a wrong Q; P⁺ vs P⁻ in the R update (Day 5)
-  day6_jacobian_check.py ← hand-derived robot Jacobian vs central differences (Day 6)
-  simulator.py       ← robot ground truth, noisy odometry and GPS, city segment (Day 7)
-  ekf.py             ← EKF for the robot: run_ekf (fixed Q, R) and run_aekf (adaptive R, optionally Q) (Days 8, 10)
-  day9_checks.py     ← mistuned EKFs, innovation whiteness, NIS (Day 9)
-  day10_adaptive.py  ← paper's Q + R method vs R-only adaptation (Day 10)
-  day12_alpha.py     ← forgetting-factor study, measured vs EMA theory (Day 12)
-  run_experiments.py ← one command: Tables I and II + all robot scenarios (Day 11, ≈ 20 s)
-results/           ← plots, tables, notes.md (theory revision notes only)
-```
+- **α** is the weight on the *old* value: $R_k = \alpha R_{k-1} + (1-\alpha)\,(\text{new sample})$, as in the paper.
+- **Innovation** $d_k$ uses the prediction $\hat{x}^-$; **residual** $\varepsilon_k$ uses the updated estimate $\hat{x}^+$.
+- **Units:** metres, seconds, radians; R and Q in m² (and rad² for heading). Position RMSE is the 2D distance error.
+- **Monte Carlo:** tables average seeds 0 to N−1 (N = 100 for the linear case, 50 for the robot); single-run plots use
+  seed 1.
 
-**Which script makes which result** (run from the repo root, e.g. `python src/run_experiments.py`):
+## Limitations
 
-| Result | Script |
-|---|---|
-| `table1.md`, `day4_qr_ratio.png`, `table2.md`, `rmse_table.md`, `day11_s3_errors.png` | `run_experiments.py` (calls `table1.py` and `table2.py`) |
-| `day1_test.png` | `day1_warmup.py` |
-| `day3_linear_kf.png` | `linear_kf.py` |
-| `day5_adaptive.png`, `day5_R_check.png` | `day5_checks.py` |
-| `day7_sim.png` | `simulator.py` |
-| `day8_ekf.png` | `ekf.py` |
-| `day9_mistuned.png`, `day9_whiteness.png` | `day9_checks.py` |
-| `day10_paper_qr.png`, `day10_adaptive.png` | `day10_adaptive.py` |
-| `day12_alpha.png` | `day12_alpha.py` |
+- Simulation only: every noise is Gaussian and white with known statistics, and nothing was tested on a real robot.
+- The robot's true Q is very small; the conclusion that Q + R adaptation fails is for this kind of system (precise
+  odometry), and the explanation is a diagnosis from the numbers, not a proof.
+- R-only adaptation estimates R only; if the odometry noise (and so Q) is wrong, it cannot correct it.
+- The Table I discrepancy (Q-too-small cells) is unexplained.
+- Nothing is new in the method itself; the contribution is the recreation, the application, the corrections, the
+  negative result and the α study.
 
-```
-report/            ← final report + demo video link (Days 13–14)
-```
+## Author
 
-## 8. Timeline and status
+**Kartikeya Mittal** ([@kartikeya700](https://github.com/kartikeya700)), B.E. Electronics and Communication
+Engineering, BITS Pilani. Digital Signal Processing Lab project.
 
-| Phase | Days | Outcome | Status |
-|---|---|---|---|
-| 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | ✅ Done (paper recreated) |
-| 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | ✅ Done |
-| 3. Write up and submit | 13–15 | Report, optional demo video, viva prep, submission | ☐ |
+## References
 
-Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 3 task days remain (Days 13–15: report, demo + tidy, viva prep + submit); the core path alone is 2 (Days 13, 15).
+- S. Akhlaghi, N. Zhou, Z. Huang, "Adaptive Adjustment of Noise Covariance in Kalman Filter for Dynamic State
+  Estimation," *IEEE PES General Meeting*, 2017. DOI [10.1109/PESGM.2017.8273755](https://doi.org/10.1109/PESGM.2017.8273755),
+  [arXiv:1702.00884](https://arxiv.org/abs/1702.00884). **The base paper.**
+- R. E. Kalman, "A New Approach to Linear Filtering and Prediction Problems," *Trans. ASME, J. Basic Engineering*, 1960.
+- R. K. Mehra, "Approaches to Adaptive Filtering," *IEEE Trans. Automatic Control*, 1972.
+- A. H. Mohamed, K. P. Schwarz, "Adaptive Kalman Filtering for INS/GPS," *Journal of Geodesy*, 1999.
+- Y. Bar-Shalom, X. R. Li, T. Kirubarajan, *Estimation with Applications to Tracking and Navigation*, Wiley, 2001
+  (NIS and innovation whiteness tests).
+- S. Thrun, W. Burgard, D. Fox, *Probabilistic Robotics*, MIT Press, 2005 (velocity motion model).
+- R. Labbe, [*Kalman and Bayesian Filters in Python*](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python), 2020.
 
-**Verified so far:** `src/linear_kf.py` matches the paper's Sec. IV setup (constant-velocity model, structured Q, q₀ = 0.01, r₀ = 0.1, 100 steps). Averaged over 200 seeds its position MSE is ≈ 0.053 vs the paper's 0.051. Noise is drawn with `method="cholesky"`, so a given seed gives the same result on any machine (seed 1: MSE 0.054).
+## License
 
-**Table I (Day 4, `results/table1.md`, 100 seeds):** the diagonal (correct Q/R ratio) is 0.053 in every cell vs the paper's 0.051, and the cells with Q too large match the paper within seed-to-seed spread (they approach r₀ = 0.1, i.e. the filter just follows the measurements). The cells with **Q too small** follow the same trend but are 2–10× lower than the paper's (e.g. 0.455 vs 3.54). This is not random variation: 0.219 and 3.54 are above the largest value seen in 300 seeds. Using position + velocity error instead of position only doesn't explain it either. The paper doesn't give enough detail to pin down the cause; it's reported as a discrepancy rather than tuned away.
-
-**Adaptive KF (Day 5, `linear_kf.py` → `adaptive_kalman_filter`, α = 0.3 on the old value, R update with $P^+$):**
-- **From a wrong Q** (`results/day5_adaptive.png`, seed 1, R correct): Q started 100× too small → plain KF MSE 0.197, adaptive 0.054. Q started 100× too big → plain 0.079, adaptive 0.052. The adaptive filter recovers almost the ideal 0.054 from either side.
-- **The Q estimate itself doesn't converge to the true Q:** each step's update $K d d^T K^T$ is a rank-1 matrix, so the position term ends up ≈ 10× too high and the velocity term ≈ 100× too low, and both jump around. The filter still performs well because only the resulting gain matters, not the individual entries of Q.
-- **P⁺ vs P⁻** (`results/day5_R_check.png`, Q fixed at true, R starts 10× too big, 100 seeds): R settles at 0.101 with $P^+$ and 0.356 with $P^-$ (true 0.1).
-- **Table II** (`results/table2.md`, 100 seeds): two deliberate differences from the paper's printed setup, both forced by tests:
-  - **$P_0 = I$ instead of 0.** With $P_0 = 0$ and Q starting small, the gain starts near 0, so the Q update ($\propto K^2$) is smaller than Q itself and Q decays towards 0: adaptation gets stuck (MSE up to 315). The $P_0 = 0$ grid is saved alongside for comparison.
-  - **$P^+$ instead of $P^-$** (see §3); with $P^-$ and both Q and R adapting, every cell diverges (MSE 10–25).
-- **Result:** with these settings every cell is 0.079–0.092. Same conclusion as the paper: worse than a perfectly tuned plain KF on the diagonal (≈ 0.08 vs 0.053; paper 0.072–0.076 vs 0.051), but robust everywhere (worst 0.092 vs the plain KF's 14.6; paper 0.17 vs 41.4). One difference in shape: the paper's errors grow as the starting Q/R gets worse, ours are almost flat, because α = 0.3 on the old value forgets the starting values within ~5 steps ($0.3^5 \approx 0.002$).
-
-**Robot (Days 6–8, `simulator.py` + `ekf.py`):**
-- **Jacobian:** the hand-derived $F_k$ matches central differences at random states (`day6_jacobian_check.py`).
-- **Simulator** (`results/day7_sim.png`): Δt = 0.1 s, 900 steps, v = 1 m/s, ω = 0.1 rad/s (a 10 m circle), odometry σ_v = 0.05 m/s and σ_ω = 0.02 rad/s, GPS σ = 0.5 m per axis, rising to 3 m for 30 s ≤ t < 60 s (the "city", 300 steps). The same seed gives identical data. GPS position RMSE (seed 1): 0.713 m outside the city and 4.311 m inside, matching the expected √2·σ (0.707 and 4.24 m).
-- **Ideal EKF** (`results/day8_ekf.png`): true $M$ (so $Q_k = GMG^T$ exactly), true GPS σ at every step, $P_0 = \text{diag}(0.1, 0.1, 0.01)$. Position RMSE (seed 1): **0.125 m** outside the city and **0.196 m** inside, vs 0.713 and 4.311 m for raw GPS. Over 50 seeds: 0.116 and 0.243 m. For seed 1 that's an error about 6× smaller than raw GPS outside the city and about 22× smaller inside.
-- **Consistency check** (reproduced by `day9_checks.py`: NIS 2.02 outside / 2.06 inside, 0% of lags outside the whiteness band on seed 1): over 50 seeds the average NIS (Normalised Innovation Squared, $d^TS^{-1}d$) is 1.99, against 2 for a correctly tuned filter with 2 measurements. The normalised innovation is white (lag-1 autocorrelation 0.034, inside the 95% band of ±0.067). So the ideal EKF really is a correct reference.
-
-**Sanity checks (Day 9, `day9_checks.py`, 20 seeds, both mistuned filters use R = 0.25 fixed):**
-
-| Filter | Overall | Outside city | Inside city | NIS outside / inside (seed 1, expect 2) |
-|---|---|---|---|---|
-| Ideal | 0.171 m | 0.115 m | 0.238 m | 2.02 / 2.06 |
-| Q/100 | 0.248 m | 0.212 m | 0.291 m | 2.12 / 74.2 |
-| Q×100 | 0.599 m | 0.196 m | 0.999 m | 1.96 / 71.9 |
-
-- **NIS is the sharper test here.** It flags the wrong R in the city at once (≈ 36× too large; the true variance is 36× the assumed one). The whiteness test is weak: the mistuned filters have only 10–14% of lags outside the ±0.065 band, and their lag-1 values are still inside it.
-- **R matters more than Q on this robot:** the two mistuned filters' NIS curves are almost identical, even though their Q differs by 10⁴.
-
-**Adaptive EKF (Day 10, `day10_adaptive.py`, 20 seeds, position RMSE overall / outside / inside the city):**
-- **Paper's method (adapt Q and R, α = 0.3), started from Q/100 and R = 0.25:** 1.845 / 0.591 / 2.977 m. That's worse than the mistuned filter it started from (0.248 / 0.212 / 0.291 m) and close to raw GPS inside the city (4.27 m). On seed 1, the Q estimate settles ≈ 6500× above the true Q and R collapses (≈ 0.12 vs 0.25 outside, ≈ 0.53 vs 9 inside), so the filter trusts GPS and ignores the motion model. Extra checks: it fails the same way when started from the true Q, and longer memory only reduces the damage (α = 0.95: 0.78 m; α = 0.99: 0.37 m), never beating the mistuned filter.
-- **R only (Q from the true odometry noise), started from R = 0.025 (10× too small):** mistuned 0.405 / 0.165 / 0.660 m; adaptive with α = 0.3 0.446 / 0.297 / 0.627 m (the R estimate is too noisy: its spread is about as large as R itself); adaptive with **α = 0.95 0.206 / 0.143 / 0.284 m**, within 0.035 m of ideal. Extra check: any α from 0.7 to 0.99 gives 0.205–0.237 m.
-- **R tracking (α = 0.95, seed 1):** ≈ 8.8 vs a true 9 in the city, and ≈ 0.29 vs 0.25 outside (≈ 15% high). It rises in ~1–2 s after entering the city but takes ~7 s to fall after leaving, because it has to come down by a factor of 36 at the EMA's fixed rate.
-- **Design choice for the experiments:** the main adaptive filter is R-only with α = 0.95; the experiments mistune R only, because R-only adaptation can't fix a wrong Q (extra check: from Q/100 it gets 0.35 m, worse than not adapting at all).
-
-**Main experiments (Day 11, `run_experiments.py`, `results/rmse_table.md`, 50 seeds, position RMSE in m).** Q is always correct; "wrong R" means every non-ideal filter starts with R = 0.025 I (10× too small).
-
-| Scenario | Ideal (knows true R) | Standard EKF (fixed R) | Adaptive R only, α = 0.95 | Paper's Q + R, α = 0.3 |
-|---|---|---|---|---|
-| S1: correct tuning, no jump | 0.106 | 0.106 | 0.108 | 0.438 |
-| S2: wrong R, no jump | 0.106 | 0.128 | 0.117 | 0.529 |
-| S3: wrong R + GPS jump | 0.172 | 0.407 | **0.203** | 1.949 |
-
-- **Inside the city (S3):** ideal 0.243, fixed R 0.662, adaptive R-only 0.282, Q + R 3.002 m.
-- **Adaptive R-only costs almost nothing when the tuning is already right** (S1: 0.108 vs 0.106 m) and recovers most of the loss when it isn't (S3: 0.203 vs 0.407 m).
-- **The paper's Q + R fails in every scenario, even S1.** In S3, **3 of the 50 runs diverge** after the city (from t ≈ 72–78 s; the worst reaches 24.6 m). Those runs cause the rising purple curve after 72 s in `day11_s3_errors.png`; the median Q + R run ends at ≈ 0.36 m (extra check).
-- **Reproducibility:** `python src/run_experiments.py` reproduces `table1.md`, `table2.md` and `rmse_table.md` exactly from a clean clone (≈ 20 s).
-
-**Forgetting-factor study (Day 12, `day12_alpha.py`, `results/day12_alpha.png`, S3, R-only, 50 seeds):**
-
-| α | 0.1 | 0.3 | 0.5 | 0.7 | 0.9 | **0.95** | 0.99 |
-|---|---|---|---|---|---|---|---|
-| RMSE (m) | 0.846 | 0.435 | 0.299 | 0.237 | 0.208 | **0.203** | 0.209 |
-| Rise to 90% of 9 (steps), measured | 3.4 | 4.3 | 5.1 | 8.3 | 20.5 | 41.5 | 193.9 |
-| Rise, EMA theory $\ln 0.1/\ln\alpha$ | 1.0 | 1.9 | 3.3 | 6.5 | 21.9 | 44.9 | 229.1 |
-| R noise (std/mean, late city), measured | 1.25 | 1.01 | 0.79 | 0.57 | 0.29 | 0.19 | 0.08 |
-| R noise, EMA theory $\sqrt{2}\sqrt{(1-\alpha)/(1+\alpha)}$ | 1.28 | 1.04 | 0.82 | 0.59 | 0.32 | 0.23 | 0.10 |
-
-- **Best accuracy at α = 0.95.** Anything from 0.9 to 0.99 is within 0.006 m of it; the paper's α = 0.3 is about 2× worse.
-- **The trade-off is the EMA's:** each step of α towards 1 makes the R estimate smoother but slower. The noise follows the theory at every α. The rise time follows it for α ≥ 0.9 but is slower than theory for small α. A likely reason: a jumpy R estimate reaches the 90% level by chance (one $\varepsilon^2$ sample has only about a 1-in-3 chance), and the residual it averages isn't a clean step because it depends on the current R estimate.
-- **Time constant:** about $1/(1-\alpha)$ steps, so 20 steps = 2 s at α = 0.95. The fall back to 0.25 after the city (≈ 7 s on seed 1, Day 10 plot) wasn't measured in the sweep.
+[MIT](LICENSE). If you use this work, please cite it ([`CITATION.cff`](CITATION.cff)) and the base paper.

@@ -12,16 +12,27 @@ Read [`README.md`](README.md) once first; it explains the method and has the equ
 
 ## Status
 
-**Where you are:** All experiments done: Phase 1 (paper recreated) and Phase 2 (robot, Days 6–12) are in [Done](#done) at the end. The Labbe Ch. 11 reading moves to Day 15 (viva prep). The report, demo and submission aren't in the repo yet. Next: **Day 13 (report)**.
+**Where you are:** All experiments done (Days 1–12, in [Done](#done)). Day 13 (report) wasn't required by the course, but an IEEE-format report was made anyway (`docs/report.pdf`). The repo has been tidied for going public: **files and folders were renamed** (see the table below). Left: the video (Day 14) and viva prep + Ch. 11 reading (Day 15).
+
+**Renamed in the tidy-up** (old name → new name; the day sections below still use the old names):
+
+| Old | New |
+|---|---|
+| `src/linear_kf.py`, `table1.py`, `table2.py`, `day5_checks.py` | `paper_recreation/linear_kf.py`, `table1.py`, `table2.py`, `adaptive_checks.py` |
+| `src/simulator.py`, `ekf.py`, `day6_jacobian_check.py`, `day9_checks.py`, `day10_adaptive.py`, `run_experiments.py`, `day12_alpha.py` | `robot/simulator.py`, `ekf.py`, `jacobian_check.py`, `sanity_checks.py`, `adaptive_study.py`, `main_experiments.py`, `alpha_study.py` |
+| `results/*.png`, `*.md` | `results/paper_recreation/` and `results/robot/`, descriptive names (`results/README.md`) |
+| `results/notes.md` | `notes/theory_notes.md`, kept on your machine only (in `.gitignore`) |
+| `src/day1_warmup.py`, `day2_1d_kf.py` | removed |
+| one command | `python run_all.py` (everything) or `python run_all.py --quick` |
 
 | Day | Task | Level | Core? | Status |
 |---|---|---|---|---|
 | **Phase 3 — Write up and submit** ||||||
-| 13 | Report draft | 🟡 | ✅ | ☐ |
-| 14 | **Buffer** + demo animation/video + tidy repo | 🟢 | | ☐ |
+| 13 | ~~Report draft~~ not required; IEEE report made anyway (`docs/report.pdf`) | 🟡 | | ✅ |
+| 14 | Demo video (+ add it to the README and site) · ~~tidy repo~~ done | 🟢 | | ☐ |
 | 15 | Ch. 11 reading (from Day 12) + viva prep + final check + **submit** | 🟢 | ✅ | ☐ |
 
-**Remaining:** 3 days of tasks (Days 13–15). Core path only (Days 13, 15): 2 days.
+**Remaining:** 2 days (Days 14–15). Core path only (Day 15): 1 day.
 
 **Milestones:** end of Day 5 = paper recreated ✅ · end of Day 11 = all results exist ✅ · Day 15 = submitted.
 
@@ -75,24 +86,19 @@ All done; details in [Done](#done). The self-check stays here for revision.
 
 ## Phase 3 — Write up and submit
 
-### ☐ Day 13 · Report draft 🟡
+### ✅ Day 13 · Report: not required
 
-**File:** `report/report.md` (or the course template, if there is one; check first).
+The course doesn't need a report. An IEEE-format report was made anyway for the public repo: `docs/report.pdf` (LaTeX source kept outside the repo). Read it once before the viva; it's a good summary of every result.
 
-- [ ] Sections: **Problem** · **Method** (from README §3, in your own words) · **Linear recreation** (your Tables I and II next to the paper's, plus the Table I discrepancy) · **Robot setup** (Day 7 table) · **Sanity checks** (Day 9: NIS vs whiteness) · **Results** (`rmse_table.md` + `day11_s3_errors.png` + the R-estimate panel of `day10_adaptive.png`; say that 3 of 50 Q + R runs diverge and dominate its curve after 72 s) · **α study** (`day12_alpha.png`: measured vs EMA theory) · **Limitations** (the paper's full Q + R method fails on the robot and R-only needs a much longer memory than the paper's α; R-only can't fix a wrong Q; simulation only; nothing new in the method) · **References** (README §4).
-- [ ] Every figure gets a caption that says what to look at ("adaptive R rises within ~N steps of the jump").
-- [ ] Write the numbers into the text from `results/*.md`, not from memory.
+### ☐ Day 14 · Demo video + public release 🟢
 
-**Done when:** a full draft exists, every section has content, and every figure is referenced in the text.
+- [x] Tidy the repo, README, project site, report (see `SETUP.md` in the release files).
+- [x] Animated demo: `robot/make_demo.py` → `results/robot/demo.gif` (README and site hero).
+- [ ] **Video**, screen-recorded with narration, **< 3 min**: problem (20 s) → method (40 s) → the demo animation (60 s) → main table + α plot (40 s). Upload (YouTube, unlisted is fine) and add it to the README and the site (`SETUP.md`, step 6).
+- [ ] Fresh-clone test on **your** machine: clone into a new folder, `pip install -r requirements.txt`, `python run_all.py --quick`. (Already passes on a clean Linux copy: identical tables.)
+- [ ] Rename the repo, make it public, turn on GitHub Pages (`SETUP.md`, steps 4–5).
 
-### ☐ Day 14 · Buffer + demo + tidy 🟢
-
-- [ ] **First:** finish anything left over (including report gaps).
-- [ ] Demo (if time): animate the S3 run with `matplotlib.animation.FuncAnimation`: true path + ideal + mistuned + adaptive, with a text label when the "city" segment starts. Screen-record with narration, **< 3 min**: problem (20 s) → method (40 s) → animation (60 s) → RMSE table + α plot (40 s). Put the link in `report/`.
-- [ ] Tidy: README §7 now lists which script makes each result (`run_experiments.py` makes the tables and the main S3 plot; the Day 3–12 scripts make the other figures). Check the list against `results/` and delete any stray test files.
-- [ ] Fresh-clone test on **your** machine: clone the repo into a new folder, `pip install -r requirements.txt`, run `python src/run_experiments.py`. (It already passes on a clean Linux clone in ≈ 20 s, with identical tables.)
-
-**Done when:** someone else could clone the repo, run one command, and get your figures.
+**Done when:** the repo is public, the site is live, and the video is linked from both.
 
 ### ☐ Day 15 · Viva prep + submit 🟢
 

@@ -3,3 +3,12 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 .DS_Store
+
+# Personal theory/revision notes (kept locally, not published)
+notes/
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.synctex.gz
