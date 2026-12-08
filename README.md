@@ -19,10 +19,12 @@ drives through a "city" where the GPS noise jumps 36×.
 
 ## Video
 
-<!-- VIDEO: once the walkthrough is uploaded, replace the line below with
-[![Video walkthrough](docs/images/demo_poster.png)](https://youtu.be/YOUR_VIDEO_ID)
-(see SETUP.md, step 8) -->
-🎬 A short video walkthrough (≈ 3 min) is coming soon.
+<p align="center">
+  <a href="https://youtu.be/avVp6L-DUYo">
+    <img src="docs/images/demo_poster.png" alt="Video walkthrough: adaptive Kalman filter for robot localisation" width="760">
+  </a><br>
+  <em>▶ Click to watch the walkthrough on YouTube.</em>
+</p>
 
 ## Highlights
 
