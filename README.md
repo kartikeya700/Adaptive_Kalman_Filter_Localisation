@@ -6,7 +6,7 @@ DSP Lab course project, BITS Pilani · Kartikeya Mittal (solo)
 
 > **Start here.** This README tells you *what* we're doing and *why*. [`WORKPLAN.md`](WORKPLAN.md) tells you *what to do today*, from the first setup to submission. Those two files are all you need.
 
-**Status:** Paper recreated (Phase 1 done). Robot: Days 6–10 done. **Main finding so far:** the paper's full method (adapt Q and R, α = 0.3) fails on the robot; adapting R only, with a longer memory (α = 0.95), gets close to the ideal filter. Next: Day 11 (main experiments). Details in §8.
+**Status:** All experiments done (Days 1–12). **Main finding:** the paper's full method (adapt Q and R, α = 0.3) fails on the robot in every scenario. Adapting R only, with a longer memory (α = 0.95), gets close to the ideal filter: in the GPS-jump scenario 0.203 m vs 0.172 m ideal and 0.407 m for a fixed-R EKF. Next: the report (Day 13). Details in §8.
 
 ---
 
@@ -159,7 +159,7 @@ pip install -r requirements.txt
 
 No install possible? Use [Google Colab](https://colab.research.google.com/); NumPy and Matplotlib are preinstalled.
 
-## 7. Repo layout (fills in as you work)
+## 7. Repo layout
 
 ```
 README.md          ← this file: what & why
@@ -175,8 +175,26 @@ src/               ← your code
   ekf.py             ← EKF for the robot: run_ekf (fixed Q, R) and run_aekf (adaptive R, optionally Q) (Days 8, 10)
   day9_checks.py     ← mistuned EKFs, innovation whiteness, NIS (Day 9)
   day10_adaptive.py  ← paper's Q + R method vs R-only adaptation (Day 10)
-  run_experiments.py ← one command regenerates every result (Day 11)
-results/           ← plots, Tables I/II, RMSE table, notes.md
+  day12_alpha.py     ← forgetting-factor study, measured vs EMA theory (Day 12)
+  run_experiments.py ← one command: Tables I and II + all robot scenarios (Day 11, ≈ 20 s)
+results/           ← plots, tables, notes.md (theory revision notes only)
+```
+
+**Which script makes which result** (run from the repo root, e.g. `python src/run_experiments.py`):
+
+| Result | Script |
+|---|---|
+| `table1.md`, `day4_qr_ratio.png`, `table2.md`, `rmse_table.md`, `day11_s3_errors.png` | `run_experiments.py` (calls `table1.py` and `table2.py`) |
+| `day1_test.png` | `day1_warmup.py` |
+| `day3_linear_kf.png` | `linear_kf.py` |
+| `day5_adaptive.png`, `day5_R_check.png` | `day5_checks.py` |
+| `day7_sim.png` | `simulator.py` |
+| `day8_ekf.png` | `ekf.py` |
+| `day9_mistuned.png`, `day9_whiteness.png` | `day9_checks.py` |
+| `day10_paper_qr.png`, `day10_adaptive.png` | `day10_adaptive.py` |
+| `day12_alpha.png` | `day12_alpha.py` |
+
+```
 report/            ← final report + demo video link (Days 13–14)
 ```
 
@@ -185,10 +203,10 @@ report/            ← final report + demo video link (Days 13–14)
 | Phase | Days | Outcome | Status |
 |---|---|---|---|
 | 1. Recreate the paper (linear case) | 1–6 | Plain KF reproduces the paper's Table I; adaptive KF reproduces Table II | ✅ Done (paper recreated) |
-| 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | 🟡 Days 6–10 done; Days 11–12 left |
+| 2. Apply it to the robot | 7–12 | Ideal / mistuned / adaptive EKF compared; RMSE table; α study | ✅ Done |
 | 3. Write up and submit | 13–15 | Report, optional demo video, viva prep, submission | ☐ |
 
-Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 5 task days remain (Days 11–15); the core path alone is 3 (Days 11, 13, 15).
+Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WORKPLAN.md). 3 task days remain (Days 13–15: report, demo + tidy, viva prep + submit); the core path alone is 2 (Days 13, 15).
 
 **Verified so far:** `src/linear_kf.py` matches the paper's Sec. IV setup (constant-velocity model, structured Q, q₀ = 0.01, r₀ = 0.1, 100 steps). Averaged over 200 seeds its position MSE is ≈ 0.053 vs the paper's 0.051. Noise is drawn with `method="cholesky"`, so a given seed gives the same result on any machine (seed 1: MSE 0.054).
 
@@ -224,4 +242,31 @@ Core path, buffers, and what to cut if you fall behind are in [`WORKPLAN.md`](WO
 - **Paper's method (adapt Q and R, α = 0.3), started from Q/100 and R = 0.25:** 1.845 / 0.591 / 2.977 m. That's worse than the mistuned filter it started from (0.248 / 0.212 / 0.291 m) and close to raw GPS inside the city (4.27 m). On seed 1, the Q estimate settles ≈ 6500× above the true Q and R collapses (≈ 0.12 vs 0.25 outside, ≈ 0.53 vs 9 inside), so the filter trusts GPS and ignores the motion model. Extra checks: it fails the same way when started from the true Q, and longer memory only reduces the damage (α = 0.95: 0.78 m; α = 0.99: 0.37 m), never beating the mistuned filter.
 - **R only (Q from the true odometry noise), started from R = 0.025 (10× too small):** mistuned 0.405 / 0.165 / 0.660 m; adaptive with α = 0.3 0.446 / 0.297 / 0.627 m (the R estimate is too noisy: its spread is about as large as R itself); adaptive with **α = 0.95 0.206 / 0.143 / 0.284 m**, within 0.035 m of ideal. Extra check: any α from 0.7 to 0.99 gives 0.205–0.237 m.
 - **R tracking (α = 0.95, seed 1):** ≈ 8.8 vs a true 9 in the city, and ≈ 0.29 vs 0.25 outside (≈ 15% high). It rises in ~1–2 s after entering the city but takes ~7 s to fall after leaving, because it has to come down by a factor of 36 at the EMA's fixed rate.
-- **Consequence for the plan:** the main adaptive filter is R-only with α = 0.95; the experiments mistune R only, because R-only adaptation can't fix a wrong Q (extra check: from Q/100 it gets 0.35 m, worse than not adapting at all).
+- **Design choice for the experiments:** the main adaptive filter is R-only with α = 0.95; the experiments mistune R only, because R-only adaptation can't fix a wrong Q (extra check: from Q/100 it gets 0.35 m, worse than not adapting at all).
+
+**Main experiments (Day 11, `run_experiments.py`, `results/rmse_table.md`, 50 seeds, position RMSE in m).** Q is always correct; "wrong R" means every non-ideal filter starts with R = 0.025 I (10× too small).
+
+| Scenario | Ideal (knows true R) | Standard EKF (fixed R) | Adaptive R only, α = 0.95 | Paper's Q + R, α = 0.3 |
+|---|---|---|---|---|
+| S1: correct tuning, no jump | 0.106 | 0.106 | 0.108 | 0.438 |
+| S2: wrong R, no jump | 0.106 | 0.128 | 0.117 | 0.529 |
+| S3: wrong R + GPS jump | 0.172 | 0.407 | **0.203** | 1.949 |
+
+- **Inside the city (S3):** ideal 0.243, fixed R 0.662, adaptive R-only 0.282, Q + R 3.002 m.
+- **Adaptive R-only costs almost nothing when the tuning is already right** (S1: 0.108 vs 0.106 m) and recovers most of the loss when it isn't (S3: 0.203 vs 0.407 m).
+- **The paper's Q + R fails in every scenario, even S1.** In S3, **3 of the 50 runs diverge** after the city (from t ≈ 72–78 s; the worst reaches 24.6 m). Those runs cause the rising purple curve after 72 s in `day11_s3_errors.png`; the median Q + R run ends at ≈ 0.36 m (extra check).
+- **Reproducibility:** `python src/run_experiments.py` reproduces `table1.md`, `table2.md` and `rmse_table.md` exactly from a clean clone (≈ 20 s).
+
+**Forgetting-factor study (Day 12, `day12_alpha.py`, `results/day12_alpha.png`, S3, R-only, 50 seeds):**
+
+| α | 0.1 | 0.3 | 0.5 | 0.7 | 0.9 | **0.95** | 0.99 |
+|---|---|---|---|---|---|---|---|
+| RMSE (m) | 0.846 | 0.435 | 0.299 | 0.237 | 0.208 | **0.203** | 0.209 |
+| Rise to 90% of 9 (steps), measured | 3.4 | 4.3 | 5.1 | 8.3 | 20.5 | 41.5 | 193.9 |
+| Rise, EMA theory $\ln 0.1/\ln\alpha$ | 1.0 | 1.9 | 3.3 | 6.5 | 21.9 | 44.9 | 229.1 |
+| R noise (std/mean, late city), measured | 1.25 | 1.01 | 0.79 | 0.57 | 0.29 | 0.19 | 0.08 |
+| R noise, EMA theory $\sqrt{2}\sqrt{(1-\alpha)/(1+\alpha)}$ | 1.28 | 1.04 | 0.82 | 0.59 | 0.32 | 0.23 | 0.10 |
+
+- **Best accuracy at α = 0.95.** Anything from 0.9 to 0.99 is within 0.006 m of it; the paper's α = 0.3 is about 2× worse.
+- **The trade-off is the EMA's:** each step of α towards 1 makes the R estimate smoother but slower. The noise follows the theory at every α. The rise time follows it for α ≥ 0.9 but is slower than theory for small α. A likely reason: a jumpy R estimate reaches the 90% level by chance (one $\varepsilon^2$ sample has only about a 1-in-3 chance), and the residual it averages isn't a clean step because it depends on the current R estimate.
+- **Time constant:** about $1/(1-\alpha)$ steps, so 20 steps = 2 s at α = 0.95. The fall back to 0.25 after the city (≈ 7 s on seed 1, Day 10 plot) wasn't measured in the sweep.

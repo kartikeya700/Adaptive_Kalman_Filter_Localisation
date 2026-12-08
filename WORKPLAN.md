@@ -12,21 +12,18 @@ Read [`README.md`](README.md) once first; it explains the method and has the equ
 
 ## Status
 
-**Where you are:** Phase 1 done (paper recreated) and Days 6–10 done (Jacobian, simulator, ideal EKF, sanity checks, adaptive EKF), all in [Done](#done) at the end. The Labbe Ch. 11 reading moves to Day 12. **Day 10 changed the plan:** the paper's full Q + R method fails on the robot, while R-only adaptation with α = 0.95 works, so Days 11–12 are rewritten around that. Next: **Day 11**.
+**Where you are:** All experiments done: Phase 1 (paper recreated) and Phase 2 (robot, Days 6–12) are in [Done](#done) at the end. The Labbe Ch. 11 reading moves to Day 15 (viva prep). The report, demo and submission aren't in the repo yet. Next: **Day 13 (report)**.
 
 | Day | Task | Level | Core? | Status |
 |---|---|---|---|---|
-| **Phase 2 — Apply it to the robot** ||||||
-| 11 | Main experiments + RMSE table (R-only adaptive as main, paper's Q + R as comparison) | 🟡 | ✅ | ☐ |
-| 12 | Ch. 11 reading (from Day 9) + forgetting-factor (α) study | 🟡 | | ☐ |
 | **Phase 3 — Write up and submit** ||||||
 | 13 | Report draft | 🟡 | ✅ | ☐ |
 | 14 | **Buffer** + demo animation/video + tidy repo | 🟢 | | ☐ |
-| 15 | Viva prep + final check + **submit** | 🟢 | ✅ | ☐ |
+| 15 | Ch. 11 reading (from Day 12) + viva prep + final check + **submit** | 🟢 | ✅ | ☐ |
 
-**Remaining:** 5 days of tasks (Days 11–15). Core path only (Days 11, 13, 15): 3 days.
+**Remaining:** 3 days of tasks (Days 13–15). Core path only (Days 13, 15): 2 days.
 
-**Milestones:** end of Day 5 = paper recreated ✅ · end of Day 11 = all results exist · Day 15 = submitted.
+**Milestones:** end of Day 5 = paper recreated ✅ · end of Day 11 = all results exist ✅ · Day 15 = submitted.
 
 ---
 
@@ -55,41 +52,9 @@ All done; details in [Done](#done). The self-check stays here for revision.
 
 ---
 
-## Phase 2 — Apply it to the robot
+## Phase 2 — Apply it to the robot ✅
 
-### ☐ Day 11 · Main experiments 🟡
-
-**File:** `src/run_experiments.py`: one script that regenerates every result, including Tables I and II (it can simply call the other scripts' functions).
-
-**Changed after Day 10:** the main adaptive filter is now **R-only, α = 0.95**; the paper's full method (Q + R, α = 0.3) is kept as a fourth filter to show that it fails. R-only adaptation can't fix a wrong Q (from Day 9's `M_TRUE / 100` start it gets 0.35 m, worse than doing nothing at 0.25 m), so the scenarios now mistune **R only**:
-
-- [ ] Scenarios (Q always from `M_TRUE`):
-  - **S1** correct start, no jump: adaptive starts from $R_0 = 0.25I$.
-  - **S2** wrong R, no jump: $R = 0.025I$ (10× too small, as in Day 10 Part B).
-  - **S3** wrong R **+** GPS jump: same wrong R, with the city segment.
-  `simulate_robot(seed, gps_jump=False)` gives the no-jump runs.
-- [ ] Filters: **ideal** · **mistuned** (fixed R, the scenario's value) · **adaptive R-only, α = 0.95** · **paper's Q + R, α = 0.3** (Q starts from `M_TRUE`). Run each over **50 seeds** (Monte Carlo); report mean RMSE overall / outside / inside the city.
-- [ ] Write `results/rmse_table.md` (scenarios × filters) and save the position-error-vs-time plot and the R-estimate plot for S3.
-- [ ] Keep Day 9's finding as its own small table (Q mistuned: ideal 0.171, Q/100 0.248, Q×100 0.599 m), since the main table no longer covers wrong Q.
-
-**Done when:** one command (`python src/run_experiments.py`) recreates the tables and plots. **Milestone: all results exist.**
-
-### ☐ Day 12 · Ch. 11 reading + forgetting-factor study 🟡
-
-**Goal:** finish the EKF reading, then our own analysis on top of the paper (the paper uses α = 0.3 throughout and gives no sensitivity study). Day 10 showed this is the most important parameter: α = 0.3 makes R-only adaptation fail and α = 0.95 makes it work.
-
-- [ ] **Reading (moved from Day 9):** Labbe **Ch. 11** intro and the robot localisation example. Compare its $F$ with your `jacobian_F` and add notes to `results/notes.md`.
-- [ ] On S3, **R-only**, sweep α ∈ {0.3, 0.5, 0.7, 0.9, 0.95, 0.98, 0.99}. Below 0.3 isn't useful (that's already too noisy).
-- [ ] For each α:
-  - overall RMSE (50 seeds);
-  - **noise** of the R estimate = std of R[0,0] outside the city, after it has settled (e.g. t > 70 s);
-  - **rise time** = steps after t = 30 s until R[0,0] first reaches 90% of 9;
-  - **fall time** = steps after t = 60 s until R[0,0] first drops below 2 × 0.25. The Day 10 plot shows the fall is much slower than the rise (≈ 7 s vs ≈ 1–2 s at α = 0.95): R has to come down by a factor of 36.
-- [ ] Plot RMSE, noise and the two reaction times vs α. Save `results/day12_alpha.png`.
-- [ ] **Optional, for the report:** the same α sweep for the paper's **Q + R** version. From the checks so far, it stays worse than doing nothing even at α = 0.99, so it shows that slower forgetting alone doesn't rescue it.
-- [ ] Link the result to the EMA (Exponential Moving Average) pole at $z = \alpha$: time constant ≈ $1/(1-\alpha)$ steps (α = 0.95 → 20 steps = 2 s). Put this in the report draft, not in `notes.md`.
-
-**Done when:** you can state the trade-off with numbers ("α = 0.95 reacts in N steps with R noise X; α = 0.3 reacts in M steps but its R estimate is as noisy as R itself").
+All done; details in [Done](#done). The self-check stays here for revision.
 
 ### Phase 2 self-check
 
@@ -114,7 +79,7 @@ All done; details in [Done](#done). The self-check stays here for revision.
 
 **File:** `report/report.md` (or the course template, if there is one; check first).
 
-- [ ] Sections: **Problem** · **Method** (from README §3, in your own words) · **Linear recreation** (your Tables I and II next to the paper's) · **Robot setup** (Day 7 table) · **Results** (RMSE table + S3 error plot + R-estimate plot) · **α study** · **Limitations** (the paper's full Q + R method fails on the robot and R-only needs a much longer memory than the paper's α; R-only can't fix a wrong Q; simulation only; nothing new in the method) · **References** (README §4).
+- [ ] Sections: **Problem** · **Method** (from README §3, in your own words) · **Linear recreation** (your Tables I and II next to the paper's, plus the Table I discrepancy) · **Robot setup** (Day 7 table) · **Sanity checks** (Day 9: NIS vs whiteness) · **Results** (`rmse_table.md` + `day11_s3_errors.png` + the R-estimate panel of `day10_adaptive.png`; say that 3 of 50 Q + R runs diverge and dominate its curve after 72 s) · **α study** (`day12_alpha.png`: measured vs EMA theory) · **Limitations** (the paper's full Q + R method fails on the robot and R-only needs a much longer memory than the paper's α; R-only can't fix a wrong Q; simulation only; nothing new in the method) · **References** (README §4).
 - [ ] Every figure gets a caption that says what to look at ("adaptive R rises within ~N steps of the jump").
 - [ ] Write the numbers into the text from `results/*.md`, not from memory.
 
@@ -124,13 +89,14 @@ All done; details in [Done](#done). The self-check stays here for revision.
 
 - [ ] **First:** finish anything left over (including report gaps).
 - [ ] Demo (if time): animate the S3 run with `matplotlib.animation.FuncAnimation`: true path + ideal + mistuned + adaptive, with a text label when the "city" segment starts. Screen-record with narration, **< 3 min**: problem (20 s) → method (40 s) → animation (60 s) → RMSE table + α plot (40 s). Put the link in `report/`.
-- [ ] Tidy: every plot in `results/` is produced by `run_experiments.py`; delete stray test files; update README §7 if the layout changed.
-- [ ] Fresh-clone test: clone the repo into a new folder, `pip install -r requirements.txt`, run `python src/run_experiments.py`. It must work.
+- [ ] Tidy: README §7 now lists which script makes each result (`run_experiments.py` makes the tables and the main S3 plot; the Day 3–12 scripts make the other figures). Check the list against `results/` and delete any stray test files.
+- [ ] Fresh-clone test on **your** machine: clone the repo into a new folder, `pip install -r requirements.txt`, run `python src/run_experiments.py`. (It already passes on a clean Linux clone in ≈ 20 s, with identical tables.)
 
 **Done when:** someone else could clone the repo, run one command, and get your figures.
 
 ### ☐ Day 15 · Viva prep + submit 🟢
 
+- [ ] **Reading (moved from Day 12):** Labbe **Ch. 11** intro and the robot localisation example; compare its $F$ with your `jacobian_F`.
 - [ ] Final read of the report; check figure numbers, units (m, m², s), and the references.
 - [ ] Do the viva self-check below out loud, without looking.
 - [ ] Submit in whatever form the course asks (report PDF/repo link/video). Tag the repo: `git tag submission && git push --tags`.
@@ -145,6 +111,8 @@ All done; details in [Done](#done). The self-check stays here for revision.
 4. What does the forgetting factor α do, in filter terms?
 5. Why can't you just set Q and R very large to be "safe"?
 6. Which of your results would you trust least, and why?
+7. Why does the paper's Q + R method fail on your robot when it worked on the linear case?
+8. Your measured reaction times match the EMA theory for large α but are slower for small α. Why?
 
 <details><summary>Answers (hints + key words)</summary>
 
@@ -153,7 +121,9 @@ All done; details in [Done](#done). The self-check stays here for revision.
 3. Discrete-time sampled system → difference equations; recursive **MMSE** (Minimum Mean-Square Error) estimator; steady-state KF = fixed **IIR** filter; uses **whiteness/autocorrelation** of the innovation.
 4. The covariance update is a first-order IIR low-pass (EMA, Exponential Moving Average) with one pole at the weight on the old value: more weight on the old value → smooth but slow, less → fast but noisy. Point to your Day 12 numbers.
 5. Only the **ratio** Q/R sets the gain (Table I diagonal). Too much Q relative to R → over-trusts noisy measurements (noisy estimate); too little → ignores them (drift).
-6. Honest answer: everything is simulated with known noise, so there's no real-sensor validation; and the explanation of *why* Q + R fails (estimator noise far larger than the tiny true Q) is a diagnosis from the numbers, not a proof.
+6. Honest answer: everything is simulated with known noise, so there's no real-sensor validation; and the explanation of *why* Q + R fails (estimator noise far larger than the tiny true Q) is a diagnosis from the numbers, not a proof. Also, 3 of the 50 Q + R runs diverge and dominate its RMS curve.
+7. On the robot the true Q is tiny (precise odometry, ≈ 2.5 × 10⁻⁵ m² per step), far smaller than the noise in each step's $Kdd^TK^T$. The Q estimate settles thousands of times too high, the filter then trusts GPS more, R collapses to compensate, and it ends up following GPS. In the linear case Q was only 10× smaller than R (0.01 vs 0.1); on the robot it's about 10,000× smaller (2.5 × 10⁻⁵ vs 0.25), so the same estimator noise swamps it. Slower forgetting reduces the damage but doesn't fix it.
+8. The EMA formula assumes a clean step input and a smooth output. Here, a small α makes the R estimate jump around, so the "first time it reaches 90%" depends on chance (one $\varepsilon^2$ sample has only about a 1-in-3 chance of being that high). The residual being averaged also depends on the current R estimate, so it isn't a clean step. For large α the noise averages out and the theory fits (α = 0.9: 20.5 vs 21.9 steps).
 </details>
 
 ---
@@ -174,6 +144,8 @@ One line per day you work: what got done · what's blocked.
 | 8 | Ideal EKF: 0.125 / 0.196 m (seed 1) vs GPS 0.713 / 4.311 m | — |
 | 9 | Mistuned EKFs, whiteness, NIS | Ch. 11 reading moved to Day 12 |
 | 10 | Adaptive EKF: paper's Q + R fails (1.85 m), R-only α = 0.95 works (0.21 m vs ideal 0.17 m) | Plan for Days 11–12 changed |
+| 11 | `run_experiments.py`, 3 scenarios × 4 filters × 50 seeds; S3: adaptive 0.203 vs fixed 0.407 vs ideal 0.172 m | — |
+| 12 | α study: best α = 0.95; R noise matches EMA theory | Fall time not measured; Ch. 11 reading moved to Day 15 |
 | | | |
 
 ---
@@ -194,6 +166,41 @@ Rule of thumb: if you couldn't explain a line in the viva, you shouldn't have it
 ## Done
 
 Kept for the report and viva. Newest first.
+
+### ✅ Day 12 · Forgetting-factor study 🟡 (Ch. 11 reading moved to Day 15)
+
+`src/day12_alpha.py`, `results/day12_alpha.png`. S3, R-only, 50 seeds, α ∈ {0.1, 0.3, 0.5, 0.7, 0.9, 0.95, 0.99}.
+
+| α | RMSE (m) | Rise to 90% of 9 (steps), measured / EMA theory | R noise (std/mean, late city), measured / theory |
+|---|---|---|---|
+| 0.1 | 0.846 | 3.4 / 1.0 | 1.25 / 1.28 |
+| 0.3 | 0.435 | 4.3 / 1.9 | 1.01 / 1.04 |
+| 0.5 | 0.299 | 5.1 / 3.3 | 0.79 / 0.82 |
+| 0.7 | 0.237 | 8.3 / 6.5 | 0.57 / 0.59 |
+| 0.9 | 0.208 | 20.5 / 21.9 | 0.29 / 0.32 |
+| **0.95** | **0.203** | 41.5 / 44.9 | 0.19 / 0.23 |
+| 0.99 | 0.209 | 193.9 / 229.1 | 0.08 / 0.10 |
+
+- [x] Best accuracy at **α = 0.95**; anything from 0.9 to 0.99 is within 0.006 m of it. The paper's α = 0.3 is 2× worse.
+- [x] **The R-estimate noise follows the EMA theory closely** ($\sqrt{2}\sqrt{(1-\alpha)/(1+\alpha)}$). **Reaction time** follows $\ln 0.1/\ln\alpha$ for α ≥ 0.9, but is slower than theory for small α. A likely reason: the R estimate jumps around, so "first time it reaches 90%" depends on chance. (At α = 0.1, one sample $\varepsilon^2$ has only about a 1-in-3 chance of being that high.) Also, the residual it averages isn't a clean step, because it depends on the current R estimate.
+- [x] Differences from the plan: noise measured late in the city as std/mean (fine; it makes the theory comparison possible); **fall time not measured**; α = 0.1 included.
+
+### ✅ Day 11 · Main experiments 🟡
+
+`src/run_experiments.py` (Tables I and II + the robot experiments, ≈ 20 s), `results/rmse_table.md`, `results/day11_s3_errors.png`. Position RMSE, 50 seeds (m):
+
+| Scenario | Ideal | Standard EKF (fixed R) | Adaptive R only, α 0.95 | Paper's Q + R, α 0.3 |
+|---|---|---|---|---|
+| S1 correct tuning, no jump | 0.106 | 0.106 | 0.108 | 0.438 |
+| S2 wrong R, no jump | 0.106 | 0.128 | 0.117 | 0.529 |
+| S3 wrong R + GPS jump | 0.172 | 0.407 | **0.203** | 1.949 |
+
+S3 inside the city: ideal 0.243, fixed R 0.662, adaptive R-only 0.282, Q + R 3.002 m.
+
+- [x] One command reproduces every table identically (checked from a clean clone).
+- [x] **Adaptive R-only costs almost nothing when the tuning is already right** (S1: 0.108 vs 0.106) and recovers most of the loss when it's wrong (S3: 0.203 vs 0.407, ideal 0.172).
+- [x] **The paper's Q + R fails in every scenario, including S1**, and on **3 of 50 seeds it diverges** after the city (from t ≈ 72–78 s; one run reaches 24.6 m). Those 3 runs cause the rising purple curve after 72 s; the median Q + R run ends at ≈ 0.36 m.
+- [x] Day 9's wrong-Q table stays in `day9_checks.py` / README rather than in `rmse_table.md`.
 
 ### ✅ Day 10 · Adaptive EKF on the robot 🔴
 
